@@ -10,6 +10,8 @@ REG, LOCAL, SCRIPT, GLOBAL = 72057594037927936, 1224979098644774912, 93674872249
 TROOP = PLAYER = 360287970189639680
 COMPANIONS = (TROOP + 239, TROOP + 255)
 PLACE, SEEN, JAILED = 996, 997, 998  # no companheiro; SEEN é a hora + 1, para 0 significar "nunca"
+NO_DATE = 1  # em SEEN: anotação antiga, que não guardou o dia
+BROUGHT = 506  # no jogador: 1 depois que as anotações antigas vieram para a lista
 CLAIMANTS = (TROOP + 381, TROOP + 387)
 PAGE = 0
 QUEST = 504403158265495552 + 61  # qst_blank_quest_3: vaga do mod que nada usa e que a partida já guarda
@@ -36,9 +38,10 @@ TEXTS = [
     ("mate_note", "{s36}", "{s36}"),
 ]
 Ops = list[tuple[int, ...]]
+Old = list[tuple[int, int, int]]  # companheiro, lugar, preso (0 ou 1)
 
 
-def script_ops(q: dict[str, int], write_id: int, cancel_id: int) -> list[tuple[str, Ops]]:
+def script_ops(q: dict[str, int], write_id: int, cancel_id: int, old: Old) -> list[tuple[str, Ops]]:
     mate, place, jailed, now = (LOCAL + i for i in range(4))
     remember = [
         (23, mate, 1), (23, place, 2), (23, jailed, 3),
@@ -46,8 +49,18 @@ def script_ops(q: dict[str, int], write_id: int, cancel_id: int) -> list[tuple[s
         (500, mate, PLACE, place), (500, mate, SEEN, now), (500, mate, JAILED, jailed), (3,),
         (1, write_id),
     ]
-    write = [op for group in LISTS for op in list_ops(q, cancel_id, *group)]
+    write = bring_old(old) + [op for group in LISTS for op in list_ops(q, cancel_id, *group)]
     return [(REMEMBER, remember), (WRITE, write)]
+
+
+def bring_old(old: Old) -> Ops:
+    """Traz uma vez, para a lista nova, o que a versão antiga só deixou escrito na página de viagem."""
+    if not old:
+        return []
+    each = [op for mate, place, jailed in old for op in [
+        (4,), (540, TROOP + mate, SEEN, 0), (500, TROOP + mate, PLACE, place), (500, TROOP + mate, JAILED, jailed),
+        (500, TROOP + mate, SEEN, NO_DATE), (3,)]]
+    return [(4,), (540, PLAYER, BROUGHT, 0), (500, PLAYER, BROUGHT, 1), *each, (3,)]
 
 
 def list_ops(q: dict[str, int], cancel_id: int, who: tuple[int, int], head: str, line: int | None, shown: int, old_lines: tuple[int, ...]) -> Ops:
@@ -70,7 +83,7 @@ def list_ops(q: dict[str, int], cancel_id: int, who: tuple[int, int], head: str,
         (2105, count, 1), (2322, 38, mate), (2330, 37, place), (2320, 36, q["mate_line"]),
         (4,), (540, mate, JAILED, 1), (2320, 36, q["mate_jail"]), (3,),
         (2121, days, now, seen), (2105, days, 1), (2108, days, 24), (2133, days_reg, days),
-        (4,), (NEG | 30, days, 1), (2320, 36, q["mate_today"]), (5,), (31, days, 1), (2320, 36, q["mate_day"]),
+        (4,), (31, seen, NO_DATE), (5,), (NEG | 30, days, 1), (2320, 36, q["mate_today"]), (5,), (31, days, 1), (2320, 36, q["mate_day"]),
         (5,), (2320, 36, q["mate_days"]), (3,),
         (3,),
         (4,), (32, count, 0), *put, (500, PLAYER, shown, 1),
@@ -80,7 +93,7 @@ def list_ops(q: dict[str, int], cancel_id: int, who: tuple[int, int], head: str,
 
 
 def add_list(scripts: bytes, talk: bytes, q: dict[str, int], insert: Callable, encode: Callable, body: Callable,
-             find: Callable, consequence_at: Callable) -> tuple[bytes, bytes]:
+             find: Callable, consequence_at: Callable, old: Old) -> tuple[bytes, bytes]:
     rows = scripts.split(b"\n")
     while not rows[-1].strip():
         rows.pop()
@@ -90,7 +103,7 @@ def add_list(scripts: bytes, talk: bytes, q: dict[str, int], insert: Callable, e
     raids = 3 + 2 * names.index("process_village_raids")
     rows[raids] = insert(rows[raids], 0, encode((1, write_id)))
     rows[1] = rows[1].replace(str(total).encode(), str(total + 2).encode())
-    rows += [l for name, ops in script_ops(q, write_id, SCRIPT + names.index("cancel_quest")) for l in (f"{name} -1\r".encode(), body(ops) + b"\r")]
+    rows += [l for name, ops in script_ops(q, write_id, SCRIPT + names.index("cancel_quest"), old) for l in (f"{name} -1\r".encode(), body(ops) + b"\r")]
 
     said = talk.split(b"\n")
     at = find(said, "dlga_tavern_traveler_companion_location_tell:tavern_traveler_pretalk")

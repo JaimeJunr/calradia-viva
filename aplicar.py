@@ -217,7 +217,13 @@ def fix_portuguese(raw: bytes, fixes: dict[str, str]) -> bytes:
     return "\n".join(rows).encode()
 
 
-def edit(files: dict[str, bytes]) -> dict[str, bytes]:
+def old_companions(folder: Path) -> companheiros.Old:
+    """Companheiros já anotados pela versão antiga: [[companheiro, lugar, preso], ...]. Opcional."""
+    path = folder / "companheiros-antigos.json"
+    return [tuple(row) for row in json.loads(path.read_text())] if path.exists() else []
+
+
+def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
     quick, q = add_texts(files["quick_strings.txt"])
     rows = "".join(f"qstr_{name}|{pt}\r\n" for name, _, pt in TEXTS).encode()
     ids = [l.split(b" ")[0] for l in files["quick_strings.txt"].split(b"\n")[1:]]
@@ -229,7 +235,7 @@ def edit(files: dict[str, bytes]) -> dict[str, bytes]:
     talk = add_inventory_owner(add_talk_notes(files["conversation.txt"], q))
     scripts, talk = recados.add_messages(scripts, talk, q, insert, encode, comparar_itens.body, find)
     scripts, menus, talk = relacoes.add_memory(scripts, menus, talk, q, insert, encode, walk)
-    scripts, talk = companheiros.add_list(scripts, talk, q, insert, encode, comparar_itens.body, find, consequence_at)
+    scripts, talk = companheiros.add_list(scripts, talk, q, insert, encode, comparar_itens.body, find, consequence_at, old)
     return {
         "scripts.txt": scripts,
         "conversation.txt": talk,
@@ -280,7 +286,7 @@ def update(mod: Path, now: dict[str, bytes], state: Path) -> None:
         (keep / name).parent.mkdir(parents=True, exist_ok=True)
         (keep / name).write_bytes(now[name])
         saved["depois"][name] = sha(now[name])
-    new = edit({f: (keep / f).read_bytes() for f in FILES})
+    new = edit({f: (keep / f).read_bytes() for f in FILES}, old_companions(state.parent))
     if new == now:
         print("já aplicado")
         return
@@ -309,7 +315,7 @@ def main() -> None:
     if b"qstr_cad_jobs_head" in now["quick_strings.txt"]:
         update(args.mod, now, state)
         return
-    new = edit(now)
+    new = edit(now, old_companions(state.parent))
     state.parent.mkdir(parents=True, exist_ok=True)
     keep = state.parent / f"originais-{sha(b''.join(now.values()))[:8]}"
     for name, content in now.items():
