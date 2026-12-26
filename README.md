@@ -1,0 +1,40 @@
+# Calradia Viva
+
+Um complemento em português para o mod [Diplomacy 4.litdum](https://steamcommunity.com/sharedfiles/filedetails/?id=1518700104) do Mount & Blade: Warband. Seu personagem anota o que ouve, você sabe por que um nobre gosta ou não de você, guarnições aliadas ajudam em batalha e companheiros levam cartas a lordes distantes. Tudo usa telas que o jogo já tem.
+
+## O que ele faz
+
+- **Companheiros procurados:** entrada "Companheiros que procuro" no diário de missões, com o último lugar informado e há quantos dias. Quem volta ao grupo sai da lista.
+- **Serviços e preços:** o que o taverneiro conta e a avaliação de preços ficam na página de cada cidade, em Notas, Locais.
+- **Página de viagem:** pretendentes aos tronos, mercadores de livros e de resgates.
+- **Memória das relações:** a página de cada nobre registra quando a relação mudou e por quê.
+- **Pista dos bandidos:** a última informação recebida fica anotada na missão de caçada.
+- **Comparação de itens:** a descrição do item diz se ele é melhor ou pior que o equipado, inclusive no inventário de um companheiro.
+- **Avisos das suas terras:** saques, cercos e inimigos por perto ganham destaque quando a terra é sua.
+- **Socorro da guarnição:** cidade ou castelo aliado manda alguns homens se um lorde inimigo atacar você perto dos portões.
+- **Recados:** dá para avisar um lorde aliado de um inimigo próximo ou mandar um companheiro levar uma carta pedindo proteção para uma terra sua.
+
+## Como usar
+
+Precisa de Linux, Python 3.11 ou mais novo, Warband na Steam e o Diplomacy 4.litdum assinado na Oficina. O jogo precisa estar fechado, e vale copiar suas partidas antes.
+
+```bash
+python3 aplicar.py             # aplica ou atualiza
+python3 aplicar.py --desfazer  # volta aos arquivos originais do mod
+```
+
+O script acha o mod nas bibliotecas da Steam. Para outra pasta, use `--mod PASTA`. Os arquivos originais ficam guardados em `~/.local/share/warband-pt/calradia-viva`.
+
+Se a Steam atualizar o mod, rode de novo. Se algum ponto do mod tiver mudado, o script para sem gravar nada.
+
+## Testes
+
+```bash
+python3 tests/test_aplicar_desfazer.py PASTA_COM_O_MOD_ORIGINAL
+```
+
+O teste trabalha numa cópia temporária. Ele confere que aplicar duas vezes dá o mesmo resultado e que desfazer devolve os arquivos idênticos. O comportamento dentro do jogo ainda está sendo conferido aos poucos, jogando.
+
+## O que não está aqui
+
+Nenhum arquivo do jogo ou do Diplomacy é distribuído neste repositório: o script altera a cópia que você já tem. Este projeto não tem ligação com a TaleWorlds nem com os autores do Diplomacy.

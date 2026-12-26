@@ -1,0 +1,7 @@
+__pycache__/
+# Arquivos do mod e partidas: não são nossos para publicar
+estado*.json
+originais-*/
+partidas-*/
+*.sav
+*.original
