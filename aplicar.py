@@ -64,6 +64,7 @@ TEXTS = [
     *companheiros.TEXTS,
     *vilas.TEXTS,
     *derrota.TEXTS,
+    *recados.PLAN_TEXTS,
 ]
 PT_FIX = {
     INFO_PT: {"ip_dplmc_info": "Anotações de viagem e Diplomacia"},

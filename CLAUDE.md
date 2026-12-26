@@ -8,6 +8,7 @@ Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `a
 - Teste sempre numa cópia: `python3 tests/test_aplicar_desfazer.py PASTA_COM_O_MOD_ORIGINAL`.
 - Nunca versione arquivo do jogo, do Diplomacy ou partida salva.
 - Limite que o jogo não tem (quantidade, prazo, tamanho) é decisão de projeto: diga ao usuário e registre no módulo.
+- Lorde, rei e guarnição têm planos próprios. Antes de criar algo que dependa deles, veja o que estão fazendo (grupo: espaço 4 é o plano, 5 é o alvo; `cad_lord_plan` já pesa isso contra a relação) e procure nos arquivos do jogo outros fatores que pesem na decisão. Pedido do Jaime em 26/12/2026.
 - Texto de tela soa como o jogo, medieval e em pt-BR.
 
 ## Formato dos arquivos compilados
