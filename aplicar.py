@@ -1,7 +1,7 @@
 """Calradia Viva: complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband).
 
 Anotações de viagem, companheiros procurados, memória das relações, comparação de itens, avisos das suas terras,
-socorro da guarnição, recados, pista dos bandidos e ajuda às vilas pilhadas.
+socorro da guarnição, recados, pista dos bandidos, ajuda às vilas pilhadas e experiência na derrota.
 
 Uso: aplicar.py [--desfazer] [--mod PASTA]
 A Steam pode trocar os arquivos ao atualizar o mod; rode de novo para refazer.
@@ -20,6 +20,7 @@ from pathlib import Path
 import avisos
 import companheiros
 import comparar_itens
+import derrota
 import recados
 import relacoes
 import socorro
@@ -62,6 +63,7 @@ TEXTS = [
     *relacoes.TEXTS,
     *companheiros.TEXTS,
     *vilas.TEXTS,
+    *derrota.TEXTS,
 ]
 PT_FIX = {
     INFO_PT: {"ip_dplmc_info": "Anotações de viagem e Diplomacia"},
@@ -240,6 +242,7 @@ def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
     scripts, menus, talk = relacoes.add_memory(scripts, menus, talk, q, insert, encode, walk)
     scripts, talk = companheiros.add_list(scripts, talk, q, insert, encode, comparar_itens.body, find, consequence_at, old)
     scripts, menus = vilas.add_help(scripts, menus, q, insert, encode, comparar_itens.body)
+    scripts, menus = derrota.add_lesson(scripts, menus, q, insert, encode, comparar_itens.body, find)
     return {
         "scripts.txt": scripts,
         "conversation.txt": talk,
