@@ -1,7 +1,7 @@
 """Calradia Viva: complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband).
 
 Anotações de viagem, companheiros procurados, memória das relações, comparação de itens, avisos das suas terras,
-socorro da guarnição, recados e pista dos bandidos.
+socorro da guarnição, recados, pista dos bandidos e ajuda às vilas pilhadas.
 
 Uso: aplicar.py [--desfazer] [--mod PASTA]
 A Steam pode trocar os arquivos ao atualizar o mod; rode de novo para refazer.
@@ -23,6 +23,7 @@ import comparar_itens
 import recados
 import relacoes
 import socorro
+import vilas
 
 # Fora do repositório: aqui ficam os arquivos originais do mod, que não são nossos para publicar.
 STATE_DIR = Path.home() / ".local/share/warband-pt/calradia-viva"
@@ -32,7 +33,8 @@ QUICK_PT = "languages/pt/quick_strings.csv"
 INFO_PT = "languages/pt/info_pages.csv"
 GAME_PT = "languages/pt/game_strings.csv"
 QUESTS_PT = "languages/pt/quests.csv"
-FILES = ["scripts.txt", "conversation.txt", "menus.txt", "quick_strings.txt", QUICK_PT, INFO_PT, GAME_PT, "quests.txt", QUESTS_PT]
+MENUS_PT = "languages/pt/game_menus.csv"
+FILES = ["scripts.txt", "conversation.txt", "menus.txt", "quick_strings.txt", QUICK_PT, INFO_PT, GAME_PT, "quests.txt", QUESTS_PT, MENUS_PT]
 
 QSTR, REG, PLAYER = 1585267068834414592, 72057594037927936, 360287970189639680
 CURRENT_TOWN = 144115188075856213
@@ -59,6 +61,7 @@ TEXTS = [
     *recados.TEXTS,
     *relacoes.TEXTS,
     *companheiros.TEXTS,
+    *vilas.TEXTS,
 ]
 PT_FIX = {
     INFO_PT: {"ip_dplmc_info": "Anotações de viagem e Diplomacia"},
@@ -236,6 +239,7 @@ def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
     scripts, talk = recados.add_messages(scripts, talk, q, insert, encode, comparar_itens.body, find)
     scripts, menus, talk = relacoes.add_memory(scripts, menus, talk, q, insert, encode, walk)
     scripts, talk = companheiros.add_list(scripts, talk, q, insert, encode, comparar_itens.body, find, consequence_at, old)
+    scripts, menus = vilas.add_help(scripts, menus, q, insert, encode, comparar_itens.body)
     return {
         "scripts.txt": scripts,
         "conversation.txt": talk,
@@ -246,6 +250,7 @@ def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
         GAME_PT: fix_portuguese(files[GAME_PT], PT_FIX[GAME_PT]),
         "quests.txt": companheiros.name_quest(files["quests.txt"]),
         QUESTS_PT: companheiros.name_quest_pt(files[QUESTS_PT]),
+        MENUS_PT: vilas.add_portuguese(files[MENUS_PT]),
     }
 
 
