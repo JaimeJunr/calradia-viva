@@ -14,7 +14,7 @@ Um complemento em português para o mod [Diplomacy 4.litdum](https://steamcommun
 - **Socorro da guarnição:** cidade ou castelo aliado manda alguns homens se um lorde inimigo atacar você perto dos portões.
 - **Recados:** dá para avisar um lorde aliado de um inimigo próximo ou mandar um companheiro levar uma carta pedindo proteção para uma terra sua.
 - **Ajuda à vila pilhada:** na sua vila ou na do seu reino, dá para pagar madeira e carpinteiros (o tempo que falta cai pela metade), pôr a tropa para trabalhar (duas a quatro vezes mais rápido, conforme os homens) ou os dois.
-- **Experiência na derrota:** ao perder uma batalha, você e seus heróis dividem um quarto do que os inimigos caídos valeriam, em média, numa vitória. Sem inimigo caído, não há ganho. Vale também ao perder ajudando um aliado.
+- **Experiência na derrota:** ao perder uma batalha, você e seus heróis recebem cada um cerca de um quarto da parte que teriam, em média, numa vitória; nunca mais do que nela. Sem inimigo caído, não há ganho. Vale também ao perder ajudando um aliado.
 
 ## Como usar
 

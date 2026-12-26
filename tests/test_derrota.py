@@ -10,23 +10,32 @@ from test_vilas import HERO, FakeGame, Op, parse  # noqa: E402
 import aplicar  # noqa: E402
 import derrota as d  # noqa: E402
 
-OURS, FALLEN, RECRUIT, KNIGHT, LORD, KLETHI = 0, 18, 50, 51, 300, 301
+OURS, BEFORE, FALLEN, RECRUIT, KNIGHT, LORD, KLETHI = 0, 9, 18, 50, 51, 300, 301
 HEROES, LEVELS = {HERO, LORD, KLETHI}, {RECRUIT: 5, KNIGHT: 25, LORD: 40}
 
 
 class FakeBattle(FakeGame):
-    def __init__(self, files: dict[str, bytes], fallen: list[tuple[int, int]], ours: list[tuple[int, int]], part: int = 100):
+    def __init__(self, files: dict[str, bytes], fallen: list[tuple[int, int]], ours: list[tuple[int, int]], part: int = 100,
+                 before: list[tuple[int, int]] | None = None):
         super().__init__(files)
-        self.parties = {OURS: list(ours), FALLEN: list(fallen)}
+        self.parties = {OURS: list(ours), BEFORE: list(before or ours), FALLEN: list(fallen)}
         self.globals[374] = part
         self.xp: dict[int, int] = {}
-        self.messages = 0
+        self.messages, self.group_xp = 0, 0
 
     def step(self, code: int, a: list[int], get, put) -> bool:
         if code == 1650:
             put(a[0], len(self.parties[get(a[1])]))
         elif code in (1652, 1653):
             put(a[0], self.parties[get(a[1])][get(a[2])][code - 1652])
+        elif code == 1601:
+            put(a[0], sum(size for _, size in self.parties[get(a[1])]))
+        elif code == 21:
+            put(a[0], FALLEN)
+        elif code == 2136:
+            put(a[0], get(a[1]))  # o pior sorteio da vitória
+        elif code == 1674:
+            self.group_xp += get(a[1])
         elif code == 1507:
             return get(a[0]) in HEROES
         elif code == 2171:
@@ -46,6 +55,16 @@ class FakeBattle(FakeGame):
         return self.xp
 
 
+def worst_victory(files: dict[str, bytes], fallen: list[tuple[int, int]], ours: list[tuple[int, int]], part: int = 100) -> float:
+    """Parte de cada um no menor bônus que o script do próprio jogo dá numa vitória com o mesmo grupo."""
+    game = FakeBattle(files, fallen, ours, part)
+    members = game.reg[0] = sum(size for _, size in ours)
+    script = parse(game.scripts[game.names.index("party_give_xp_and_gold")], 0)[0]
+    paid = next(i for i, (code, _) in enumerate(script) if code == 1674)
+    game.run([op for op in script[:paid + 1] if op[0] != 1])
+    return game.group_xp / members
+
+
 def menu_ops(game: FakeGame, name: str) -> list[Op]:
     return parse(next(l for l in game.menus if l.startswith(name + " ")).split(), 4)[0]
 
@@ -62,7 +81,15 @@ def check(files: dict[str, bytes]) -> None:
     game.lose()
     assert game.xp == {HERO: 132} and game.messages == 1, "pagaria duas vezes a mesma batalha"
 
-    assert FakeBattle(files, enemies, group).lose() == {HERO: 66, KLETHI: 66}, "só heróis, em partes iguais"
+    assert FakeBattle(files, enemies, group).lose() == {HERO: 4, KLETHI: 4}, "só heróis, e a parte de cada um é a de um membro do grupo"
+    left = FakeBattle(files, enemies, alone, before=group)
+    assert left.lose() == {HERO: 4}, "perder a tropa não pode aumentar a parte de quem sobra"
+    for ours in (alone, group, [(HERO, 1), (KLETHI, 1)], [(HERO, 1), (RECRUIT, 150)]):
+        for fallen in (enemies, [(RECRUIT, 1)], [(KNIGHT, 80)], [(KNIGHT, 5000)]):
+            for part in (10, 50, 100):
+                got = FakeBattle(files, fallen, ours, part).lose().get(HERO, 0)
+                best = worst_victory(files, fallen, ours, part)
+                assert got <= best / 2 or got == 0, (ours, fallen, part, got, best)
     assert FakeBattle(files, enemies, alone, part=50).lose() == {HERO: 66}, "a parte do jogador na luta conta"
     assert FakeBattle(files, [(KNIGHT, 5000)], alone).lose() == {HERO: 7500}, "o teto do jogo vale aqui"
 

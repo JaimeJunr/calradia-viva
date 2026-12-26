@@ -1,13 +1,15 @@
 """Experiência na derrota: o jogador e os heróis aprendem com os inimigos que caíram na batalha perdida.
 
 O jogo só dá esse bônus na vitória (script party_give_xp_and_gold), de 50% a 100% do valor dos caídos, para o grupo todo.
-Limites (escolhas nossas): um quarto da média da vitória, dividido em partes iguais só entre o jogador e os heróis.
+Limites (escolhas nossas): um quarto da média da vitória, dividido por todo o grupo que entrou na luta; só o jogador e os
+heróis recebem a sua parte. Assim a derrota nunca rende mais do que o pior sorteio da vitória (pedido do Jaime).
 A conta por inimigo, o teto e a parte do jogador na luta são os do jogo.
 """
 from collections.abc import Callable
 
 LOCAL, SCRIPT, GLOBAL, PARTY = 1224979098644774912, 936748722493063168, 144115188075855872, 648518346341351424
 OUR_SHARE = GLOBAL + 374  # quanto da luta coube ao jogador, em %
+BEFORE = PARTY + 9  # p_main_party_backup: o grupo como entrou na luta
 FALLEN = PARTY + 18  # p_total_enemy_casualties
 CAP, SHARE, OUT_OF = 40000, 3, 16  # 75% (média da vitória) x 1/4
 NEG, YELLOW = 0x80000000, 0xE0C060
@@ -18,7 +20,7 @@ Ops = list[tuple[int, ...]]
 
 
 def lesson_script(q: dict[str, int]) -> Ops:
-    total, stacks, i, troop, amount, value, heroes = (LOCAL + n for n in range(7))
+    total, stacks, i, troop, amount, value, members = (LOCAL + n for n in range(7))
     return [
         (2133, total, 0), (1650, stacks, FALLEN),
         (6, i, 0, stacks),
@@ -28,9 +30,9 @@ def lesson_script(q: dict[str, int]) -> Ops:
         (3,),
         (2107, total, OUR_SHARE), (2108, total, 100), (2110, total, CAP), (2107, total, SHARE), (2108, total, OUT_OF),
         (1617, FALLEN),  # a mesma batalha não paga duas vezes
-        (2133, heroes, 0), (1650, stacks, PARTY),
-        (6, i, 0, stacks), (1652, troop, PARTY, i), (1507, troop), (2105, heroes, 1), (3,),
-        (4,), (30, heroes, 1), (2108, total, heroes), (30, total, 1),
+        (1601, members, BEFORE), (1601, value, PARTY), (2111, members, value), (2111, members, 1),
+        (2108, total, members), (1650, stacks, PARTY),
+        (4,), (30, total, 1),
         (6, i, 0, stacks), (1652, troop, PARTY, i), (1507, troop), (1062, total, troop), (3,),
         (1106, q["defeat_lesson"], YELLOW),
         (3,),
