@@ -1,0 +1,28 @@
+# Calradia Viva
+
+Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `aplicar.py` edita os arquivos de texto compilados do mod já instalado; cada recurso mora num módulo próprio. O que o jogador vê está no [README](README.md).
+
+## Regras
+
+- O jogo precisa estar fechado para aplicar: ele lê os arquivos só ao abrir. O script recusa se achar `mb_warband.exe`.
+- Teste sempre numa cópia: `python3 tests/test_aplicar_desfazer.py PASTA_COM_O_MOD_ORIGINAL`.
+- Nunca versione arquivo do jogo, do Diplomacy ou partida salva.
+- Limite que o jogo não tem (quantidade, prazo, tamanho) é decisão de projeto: diga ao usuário e registre no módulo.
+- Texto de tela soa como o jogo, medieval e em pt-BR.
+
+## Formato dos arquivos compilados
+
+- Operação: `código número_de_argumentos argumentos...`. Blocos abrem com 4, 6, 7, 11 e 12 e fecham com 3; 5 é o "senão". Toda edição precisa acertar a contagem de operações do bloco.
+- O byte mais alto do argumento diz o tipo (1 registrador, 2 global, 5 tropa, 7 missão, 9 lugar ou grupo, 13 script, 17 local, 22 texto rápido).
+- Um valor guardado num espaço (slot) perde esse byte. Por isso um texto não cabe em espaço: guarde um número pequeno e escolha o texto na hora.
+- Guarde o identificador do lugar ou da pessoa e remonte o texto quando precisar; não conte com registrador de texto entre um evento e outro.
+- Incluir ou remover um texto desloca os números dos seguintes. Comparar com a versão instalada acusa essa diferença sem ser defeito.
+
+## Anotações do jogo
+
+- Página de conceito, cidade, missão e reino: o cabeçalho de operações documenta 8 linhas. Para uma lista sem limite, monte um texto só com um laço.
+- Página de personagem: o próprio mod usa as linhas 3 a 15 em rodízio para boatos, com o contador no espaço 45 da tropa.
+- As missões `qst_blank_quest_*` são vagas do Diplomacy. A 3 é a lista de companheiros. A 2, a 6, a 11 e a 16 marcam faixas no script `get_quest`: não use essas.
+- Missão nossa abre com `setup_quest_text` antes de `start_quest`, com doador -1 e os espaços 2, 4 e 6 em -1, para os laços do mod não a ligarem a ninguém.
+- Título com `{!}` não é traduzido: troque também o texto em `quests.txt`.
+- Espaços já usados: jogador 501 a 505; tropa 990 a 998. O 501 é de uma versão antiga e pode ter valor em partidas salvas. Procure o número nos arquivos do mod antes de usar outro.
