@@ -55,14 +55,18 @@ class FakeBattle(FakeGame):
         return self.xp
 
 
-def worst_victory(files: dict[str, bytes], fallen: list[tuple[int, int]], ours: list[tuple[int, int]], part: int = 100) -> float:
-    """Parte de cada um no menor bônus que o script do próprio jogo dá numa vitória com o mesmo grupo."""
+def worst_victory(files: dict[str, bytes], fallen: list[tuple[int, int]], ours: list[tuple[int, int]], part: int = 100) -> dict[int, float]:
+    """Parte do jogador e de cada herói no menor bônus que o script do próprio jogo dá numa vitória com o mesmo grupo.
+
+    Divisão lida no mb_warband.exe 1.174 (0x5490f0): o jogador vale 10 partes, cada herói 3 e cada soldado 1.
+    """
     game = FakeBattle(files, fallen, ours, part)
     members = game.reg[0] = sum(size for _, size in ours)
     script = parse(game.scripts[game.names.index("party_give_xp_and_gold")], 0)[0]
     paid = next(i for i, (code, _) in enumerate(script) if code == 1674)
     game.run([op for op in script[:paid + 1] if op[0] != 1])
-    return game.group_xp / members
+    parts = {troop: (10 if i == 0 else 3) if troop in HEROES else size for i, (troop, size) in enumerate(ours)}
+    return {troop: game.group_xp * p / sum(parts.values()) for troop, p in parts.items() if troop in HEROES}
 
 
 def menu_ops(game: FakeGame, name: str) -> list[Op]:
@@ -81,15 +85,15 @@ def check(files: dict[str, bytes]) -> None:
     game.lose()
     assert game.xp == {HERO: 132} and game.messages == 1, "pagaria duas vezes a mesma batalha"
 
-    assert FakeBattle(files, enemies, group).lose() == {HERO: 4, KLETHI: 4}, "só heróis, e a parte de cada um é a de um membro do grupo"
+    assert FakeBattle(files, enemies, group).lose() == {HERO: 30, KLETHI: 9}, "só heróis, com os pesos do jogo: 10 e 3 em 43"
     left = FakeBattle(files, enemies, alone, before=group)
-    assert left.lose() == {HERO: 4}, "perder a tropa não pode aumentar a parte de quem sobra"
+    assert left.lose() == {HERO: 30}, "perder a tropa não pode aumentar a parte de quem sobra"
     for ours in (alone, group, [(HERO, 1), (KLETHI, 1)], [(HERO, 1), (RECRUIT, 150)]):
         for fallen in (enemies, [(RECRUIT, 1)], [(KNIGHT, 80)], [(KNIGHT, 5000)]):
             for part in (10, 50, 100):
-                got = FakeBattle(files, fallen, ours, part).lose().get(HERO, 0)
-                best = worst_victory(files, fallen, ours, part)
-                assert got <= best / 2 or got == 0, (ours, fallen, part, got, best)
+                got = FakeBattle(files, fallen, ours, part).lose()
+                for troop, best in worst_victory(files, fallen, ours, part).items():
+                    assert got.get(troop, 0) <= best / 2, (ours, fallen, part, got, best)
     assert FakeBattle(files, enemies, alone, part=50).lose() == {HERO: 66}, "a parte do jogador na luta conta"
     assert FakeBattle(files, [(KNIGHT, 5000)], alone).lose() == {HERO: 7500}, "o teto do jogo vale aqui"
 
