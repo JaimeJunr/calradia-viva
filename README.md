@@ -12,6 +12,7 @@ Um complemento em português para o mod [Diplomacy 4.litdum](https://steamcommun
 - **Comparação de itens:** a descrição do item diz se ele é melhor ou pior que o equipado, inclusive no inventário de um companheiro.
 - **Avisos das suas terras:** saques, cercos e inimigos por perto ganham destaque quando a terra é sua.
 - **Socorro da guarnição:** cidade ou castelo aliado manda alguns homens se um lorde inimigo atacar você perto dos portões.
+- **Aldeões em armas:** se atacarem você colado a uma vila sua, parte dos moradores entra na batalha do seu lado, mais gente quanto melhor a relação. Quem morre some da vila.
 - **Recados:** dá para avisar um lorde aliado de um inimigo próximo ou mandar um companheiro levar uma carta pedindo proteção para uma terra sua. O lorde pesa o que está fazendo: larga um saque com relação 10, uma campanha com outro lorde com 20 e um cerco com 40; recuando ou já no encalço de outro inimigo, não vem.
 - **Ajuda à vila pilhada:** na sua vila ou na do seu reino, dá para pagar madeira e carpinteiros (o tempo que falta cai pela metade), pôr a tropa para trabalhar (duas a quatro vezes mais rápido, conforme os homens) ou os dois.
 - **Experiência na derrota:** ao perder uma batalha, você e seus heróis recebem cada um cerca de um quarto da parte que teriam, em média, numa vitória; nunca mais do que nela. Sem inimigo caído, não há ganho. Vale também ao perder ajudando um aliado.
@@ -36,6 +37,7 @@ python3 tests/test_aplicar_desfazer.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_vilas.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_derrota.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_recados.py PASTA_COM_O_MOD_ORIGINAL
+python3 tests/test_aldeoes.py PASTA_COM_O_MOD_ORIGINAL
 ```
 
 O teste trabalha numa cópia temporária. Ele confere que aplicar duas vezes dá o mesmo resultado e que desfazer devolve os arquivos idênticos. O comportamento dentro do jogo ainda está sendo conferido aos poucos, jogando.
