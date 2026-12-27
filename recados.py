@@ -6,6 +6,9 @@ A palavra do lorde fica guardada no grupo dele (OBJECT, STATE, UNTIL) e vale por
 O lorde pesa o que está fazendo (`cad_lord_plan`): quanto mais importante o plano, maior a relação para largá-lo.
 Números combinados com o Jaime em 26/12/2026; o jogo não tem essa conta. O cerco abandonado acaba pelo próprio jogo,
 em `process_sieges`, quando quem cercava se afasta.
+
+O socorro a um castelo cercado do reino só existe enquanto o jogador não pode nomear um chanceler, que já manda mensagens
+a qualquer lorde: a carta não substitui o Diplomacy. Combinado com o Jaime em 26/12/2026.
 """
 from collections.abc import Callable
 
@@ -18,9 +21,16 @@ COMPANIONS, LORDS = (TROOP + 239, TROOP + 255), (TROOP + 239, TROOP + 508)
 CENTERS, KINGDOMS = (PARTY + 22, PARTY + 202), (FACTION + 15, FACTION + 21)
 OBJECT, STATE, UNTIL = 992, 993, 994          # no grupo do lorde; no grupo do jogador, OBJECT é o inimigo avistado
 LORD, LAND, ARRIVES, ANSWER = 992, 993, 994, 995  # no companheiro que leva a carta
-KIND = 1001  # no companheiro: 1 se a carta é falsa (pista.py)
+KIND = 1001  # no companheiro: 1 se a carta é falsa (pista.py), 2 se pede socorro a um castelo cercado
+HELP = 2
+LATE, WEAK, HELPS = 7, 8, 9  # respostas ao pedido de socorro
+TOWNS, CASTLES = (PARTY + 22, PARTY + 44), (PARTY + 44, PARTY + 92)
+WALLED = (PARTY + 22, PARTY + 92)
+OWNER, BESIEGER, SPOUSE, LORD_PARTY = 7, 54, 30, 13  # espaços do jogo
+AROUND = 4  # distância em que um grupo inimigo conta como parte do cerco
 DAYS, MISSION, MISSION_FACTION, LETTER = 150, 151, 152, 40
 ATTACK, PATROL = 10, 4
+RELIEF = 21  # palavra de quem aceitou socorrer um castelo cercado
 HUNT = 20  # palavra de um lorde inimigo que acreditou numa pista (pista.py)
 AI_PLAN, AI_GOAL = 4, 5  # no grupo do lorde: o que ele está fazendo e onde (espaços do jogo)
 BESIEGE, RAID, FOLLOW, SCREEN, RETREAT = 1, 5, 11, 12, 14
@@ -32,7 +42,8 @@ ANYONE, PLAYER_LINE, EACH_TROOP, EACH_PARTY = 4095, 69631, 81919, 77823
 # Estados de conversa que já existem e os nossos, depois do último do mod (1785).
 CLOSE, MEMBER_TALK, MEMBER_ASK, LORD_TALK, LORD_PRETALK, REJOIN = 6, 189, 199, 671, 223, 520
 WARNED, WHOM, LORD_LIST, WHICH, LAND_LIST, READY, CONFIRM, FAREWELL = range(1900, 1908)
-NAMES = ("cad_find_threat", "cad_keep_word", "cad_deliver_letter", "cad_deliver_letters", "cad_lord_plan")
+NAMES = ("cad_find_threat", "cad_keep_word", "cad_deliver_letter", "cad_deliver_letters", "cad_lord_plan", "cad_needs_help",
+         "cad_can_relieve")
 
 TEXTS = [
     ("warn_ask", "My_lord,_{s37}_is_close_by!_Ride_with_me_against_them!", "Milorde, {s37} está aqui perto! Cavalgue comigo contra o inimigo!"),
@@ -63,6 +74,14 @@ PLAN_TEXTS = [
     ("let_busy_back", "{s37}_read_your_letter_but_could_not_leave_his_plans.", "Enfim o encontrei, {playername}. {s37} leu sua carta, mas tinha planos em andamento e não quis largá-los. Talvez o fizesse por um amigo mais próximo."),
 ]
 
+HELP_TEXTS = [
+    ("help_land", "To_come_to_the_relief_of_{s37},_which_is_under_siege.", "Que venha em socorro de {s37}, que está sob cerco."),
+    ("help_ready", "I_will_find_{s37}_and_ask_him_to_relieve_{s36}.", "Encontrarei {s37} onde quer que esteja e pedirei socorro para {s36}. Queira Deus que as muralhas aguentem até lá. Parto agora?"),
+    ("help_yes_back", "{s37}_marched_to_the_relief_of_{s36}.", "Enfim o encontrei, {playername}. {s37} leu sua carta e deu a palavra de que marcharia em socorro de {s36}."),
+    ("help_late_back", "The_siege_of_{s36}_was_over_when_I_found_{s37}.", "Enfim o encontrei, {playername}. Quando achei {s37}, o cerco de {s36} já tinha acabado. A carta chegou tarde."),
+    ("help_weak_back", "{s37}_had_too_few_men_to_relieve_{s36}.", "Enfim o encontrei, {playername}. {s37} leu sua carta, mas não tem homens bastantes para romper o cerco de {s36}."),
+]
+
 Ops = list[tuple[int, ...]]
 
 
@@ -90,6 +109,32 @@ def plan_ops(q: dict[str, int]) -> Ops:
     ]
 
 
+def needs_help_ops() -> Ops:
+    """Recebe um castelo ou cidade; devolve 1 se é do reino, está cercado e o jogador não pode ter chanceler."""
+    center, x, castle, answer = map(L, range(4))
+    return [
+        (23, center, 1), (2133, answer, 1), (2133, castle, 0),
+        # A mesma exigência de `dplmc_talk_appoint_chancellor`: uma cidade, ou um castelo e casamento.
+        (6, x, *TOWNS), (541, x, OWNER, PLAYER), (2133, answer, 0), (3,),
+        (6, x, *CASTLES), (541, x, OWNER, PLAYER), (2133, castle, 1), (3,),
+        (4,), (31, castle, 1), (560, PLAYER, SPOUSE, TROOP + 239), (2133, answer, 0), (3,),
+        (4,), (2204, x, center), (31, x, KINGDOM), (521, x, center, BESIEGER), (32, x, 0), (132, x), (5,), (2133, answer, 0), (3,),
+        (2133, REG0, answer),
+    ]
+
+
+def can_relieve_ops(strength: int) -> Ops:
+    """Recebe o grupo do lorde e o castelo; devolve 1 se ele e a guarnição igualam os inimigos em volta."""
+    host, center, ours, foes, party, x, y = map(L, range(7))
+    return [
+        (23, host, 1), (23, center, 2), (2133, foes, 0),
+        (1, strength, host, 0), (2133, ours, REG0), (1, strength, center, 0), (2105, ours, REG0),
+        (11, party), (132, party), (541, party, 0, LORD_PARTY), (2204, x, party), (2190, y, x, KINGDOM), (NEG | 30, y, 0),
+        (2281, x, party, center), (NEG | 32, x, AROUND), (1, strength, party, 0), (2105, foes, REG0), (3,),
+        (4,), (30, ours, foes), (2133, REG0, 1), (5,), (2133, REG0, 0), (3,),
+    ]
+
+
 def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) -> list[tuple[str, Ops]]:
     lord, host, best, party, near, x, y = map(L, range(7))
     find = [
@@ -106,19 +151,26 @@ def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, in
         (132, target), (1694, x, host), (4,), (33, x, *CENTERS), (521, y, x, 54), (5,), (2133, y, -1), (3,), (NEG | 30, y, 0),
         (4,), (31, wish, ATTACK), (1694, x, target), (NEG | 30, x, 0), (2281, x, target, host), (NEG | 30, x, 2 * SIGHT),
         (2133, act, wish), (2133, goal, target),
+        (5,), (31, wish, RELIEF), (521, y, target, BESIEGER), (32, y, 0), (132, y),
+        (1, sid("party_count_fit_for_battle"), host), (30, REG0, MIN_FIT), (2133, act, ATTACK), (2133, goal, y),
         (5,), (31, wish, HUNT), (2133, act, PATROL), (2133, goal, target),
         (5,), (31, wish, PATROL), (2204, x, host), (2204, y, target), (31, x, y),
         (1, sid("party_count_fit_for_battle"), host), (30, REG0, MIN_FIT), (2133, act, wish), (2133, goal, target), (3,), (3,),
         (2133, REG0, act), (2133, REG1, goal),
     ]
-    friend, lord, host, land, x, answer, liking = map(L, range(7))
+    friend, lord, host, land, x, answer, liking, asked, word = map(L, range(9))
     deliver = [
         (23, friend, 1), (520, lord, friend, LORD), (520, land, friend, LAND), (520, host, lord, 10), (2133, answer, 3),
         (4,), (NEG | 560, lord, 8, 0), (32, host, 0), (132, host), (2204, x, host), (31, x, KINGDOM), (2133, answer, 2),
-        (NEG | 542, KINGDOM, 8, lord), (2204, x, land), (31, x, KINGDOM),
+        (NEG | 542, KINGDOM, 8, lord), (2133, asked, land), (2133, word, PATROL),
+        (4,), (540, friend, KIND, HELP), (2133, answer, LATE), (2133, word, RELIEF), (2204, x, land), (31, x, KINGDOM),
+        (521, asked, land, BESIEGER), (32, asked, 0), (132, asked), (2133, answer, 2), (3,), (NEG | 31, answer, LATE),
+        (2204, x, land), (31, x, KINGDOM),
         (1, sid("troop_get_player_relation"), lord), (30, REG0, 0), (2133, liking, REG0), (2133, answer, 4),
-        (1, mine["cad_lord_plan"], host, land), (30, liking, REG0), (2133, answer, 1),
-        (2270, x), (2105, x, GUARD_HOURS), (501, host, UNTIL, x), (501, host, OBJECT, land), (501, host, STATE, PATROL), (3,),
+        (1, mine["cad_lord_plan"], host, asked), (30, liking, REG0), (2133, answer, 1),
+        (4,), (31, word, RELIEF), (2133, answer, WEAK), (1, mine["cad_can_relieve"], host, land), (31, REG0, 1), (2133, answer, HELPS), (3,),
+        (NEG | 31, answer, WEAK),
+        (2270, x), (2105, x, GUARD_HOURS), (501, host, UNTIL, x), (501, host, OBJECT, land), (501, host, STATE, word), (3,),
         (500, friend, ANSWER, answer), (500, friend, ARRIVES, 0),
     ]
     friend, now, x = map(L, range(3))
@@ -126,7 +178,7 @@ def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, in
         (2270, now), (6, friend, *COMPANIONS), (540, friend, MISSION, LETTER), (520, x, friend, ARRIVES), (32, x, 0),
         (30, now, x), (1, mine["cad_deliver_letter"], friend), (3,),
     ]
-    return list(zip(NAMES, (find, keep, deliver, round_, plan_ops(q))))
+    return list(zip(NAMES, (find, keep, deliver, round_, plan_ops(q), needs_help_ops(), can_relieve_ops(sid("party_calculate_strength")))))
 
 
 def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) -> dict[str, list[tuple]]:
@@ -134,7 +186,7 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
     def say(text: str) -> tuple[int, ...]:
         return (2320, 38, q[text])
 
-    x, y = L(0), L(1)
+    x, y, owned = L(0), L(1), L(2)
     strength = sid("party_calculate_strength")
     warn = [
         ("lord_talk:cad_warned", PLAYER_LINE, LORD_TALK,
@@ -157,7 +209,8 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
     never_mind = lambda state, name: (name, PLAYER_LINE, state, [say("let_no")], MEMBER_TALK, [])
     letter = [
         ("member_question_2:cad_whom", PLAYER_LINE, MEMBER_ASK,
-         [a_companion, (33, KINGDOM, *KINGDOMS), (1, sid("get_number_of_hero_centers"), PLAYER), (32, REG0, 0), say("let_ask")], WHOM, []),
+         [a_companion, (33, KINGDOM, *KINGDOMS), (1, sid("get_number_of_hero_centers"), PLAYER), (2133, owned, REG0),
+          (6, x, *WALLED), (1, mine["cad_needs_help"], x), (31, REG0, 1), (2133, owned, 1), (3,), (32, owned, 0), say("let_ask")], WHOM, []),
         ("cad_whom:cad_lords", ANYONE, WHOM, [say("let_whom")], LORD_LIST, []),
         ("cad_lords:cad_which", EACH_TROOP, LORD_LIST,
          [(50, x), (33, x, *LORDS), (540, x, 2, 2), (2173, y, x), (31, y, KINGDOM), (NEG | 542, KINGDOM, 8, x), (NEG | 560, x, 8, 0),
@@ -166,7 +219,14 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
         ("cad_which:cad_lands", ANYONE, WHICH, [(520, x, SPEAKER, LORD), (2322, 37, x), say("let_which")], LAND_LIST, []),
         ("cad_lands:cad_ready", EACH_PARTY, LAND_LIST,
          [(50, x), (33, x, *CENTERS), (541, x, 7, PLAYER), (2330, 37, x), say("let_land")], READY, [(50, x), (500, SPEAKER, LAND, x)]),
+        ("cad_lands:cad_ready.1", EACH_PARTY, LAND_LIST,
+         [(50, x), (33, x, *WALLED), (1, mine["cad_needs_help"], x), (31, REG0, 1),
+          (520, y, SPEAKER, LORD), (520, y, y, 10), (1694, y, y), (NEG | 31, y, x),  # quem já está lá dentro não precisa de carta
+          (2330, 37, x), say("help_land")], READY, [(50, x), (500, SPEAKER, LAND, x), (500, SPEAKER, KIND, HELP)]),
         never_mind(LAND_LIST, "cad_lands:do_member_trade"),
+        ("cad_ready:cad_confirm.1", ANYONE, READY,
+         [(540, SPEAKER, KIND, HELP), (520, x, SPEAKER, LORD), (2322, 37, x), (520, x, SPEAKER, LAND), (2330, 36, x), say("help_ready")],
+         CONFIRM, []),
         ("cad_ready:cad_confirm", ANYONE, READY,
          [(520, x, SPEAKER, LORD), (2322, 37, x), (520, x, SPEAKER, LAND), (2330, 36, x), say("let_ready")], CONFIRM, []),
         ("cad_confirm:cad_farewell", PLAYER_LINE, CONFIRM, [say("let_go")], FAREWELL, []),
@@ -186,6 +246,8 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
           (4,), (540, TALKER, ANSWER, 1), say("let_yes_back"), (5,), (540, TALKER, ANSWER, 2), say("let_no_back"),
           (5,), (540, TALKER, ANSWER, 4), say("let_busy_back"),
           (5,), (540, TALKER, ANSWER, 5), say("tip_yes_back"), (5,), (540, TALKER, ANSWER, 6), say("tip_no_back"),
+          *[op for answer, text in ((LATE, "help_late_back"), (WEAK, "help_weak_back"), (HELPS, "help_yes_back"))
+            for op in ((5,), (540, TALKER, ANSWER, answer), say(text))],
           (5,), say("let_lost_back"), (3,)], REJOIN, []),
     ]
     return {"dlga_lord_talk:lord_ask_follow": warn, "dlga_member_question_2:member_intelgathering_1": letter,
