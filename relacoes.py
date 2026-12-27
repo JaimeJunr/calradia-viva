@@ -55,12 +55,19 @@ ONLY_SCRIPTS = [
     ("marshal", "Foi pela escolha do marechal."),
     ("surrender", "Entreguei uma praça ao inimigo."),
 ]
-KNOWN = [(n, pt) for n, pt, _ in REASONS] + ONLY_SCRIPTS
+# Motivos novos: os textos entram em pista.TEXTS, no fim da lista, para não mudar o número dos que já existiam.
+TIP_REASONS = [
+    ("trick", "Descobriu que lhe dei uma pista falsa."),
+    ("tip", "Dei uma pista que se mostrou verdadeira."),
+    ("betray", "Entreguei um nobre do meu reino ao inimigo."),
+]
+OLD_REASONS = [(n, pt) for n, pt, _ in REASONS] + ONLY_SCRIPTS
+KNOWN = OLD_REASONS + TIP_REASONS
 TEXTS = [
     ("rel_note", "Relation:_from_{reg1}_to_{reg2}._{s36}", "Relação: de {reg1} para {reg2}. {s36}"),
     ("rel_talk", "It_came_from_a_talk_between_us.", "Veio de uma conversa entre nós."),
     ("rel_unknown", "I_do_not_know_why.", "Não sei ao certo o motivo."),
-    *[(f"rel_{name}", f"Reason:_{name}.", pt) for name, pt in KNOWN],
+    *[(f"rel_{name}", f"Reason:_{name}.", pt) for name, pt in OLD_REASONS],
 ]
 NUMBER = {name: i + 1 for i, (name, _) in enumerate(KNOWN)}
 
