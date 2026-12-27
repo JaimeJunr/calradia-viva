@@ -44,6 +44,7 @@ python3 tests/test_aldeoes.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_guarda.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_pista.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_scripts_nao_falham.py PASTA_COM_O_MOD_ORIGINAL
+python3 tests/test_relacoes.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_socorro_por_carta.py PASTA_COM_O_MOD_ORIGINAL
 ```
 
