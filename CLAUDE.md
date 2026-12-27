@@ -12,7 +12,7 @@ Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `a
 
 ## Formato dos arquivos compilados
 
-- Operação: `código número_de_argumentos argumentos...`. Blocos abrem com 4, 6, 7, 11 e 12 e fecham com 3; 5 é o "senão". Toda edição precisa acertar a contagem de operações do bloco.
+- Operação: `código número_de_argumentos argumentos...`. Blocos abrem com 4, 6, 7, 11 e 12 e fecham com 3; 5 é o "senão". Bloco 4 em que tudo falha não barra o que vem depois: para barrar uma opção de menu, use o "ou" (0x40000000). Toda edição precisa acertar a contagem de operações do bloco.
 - O byte mais alto do argumento diz o tipo (1 registrador, 2 global, 5 tropa, 7 missão, 9 lugar ou grupo, 13 script, 17 local, 22 texto rápido).
 - Não guarde um texto num espaço (slot): guarde um número pequeno e escolha o texto na hora, como `relacoes.py` faz com os motivos.
 - Guarde o identificador do lugar ou da pessoa e remonte o texto quando precisar; não conte com registrador de texto entre um evento e outro.
@@ -24,5 +24,6 @@ Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `a
 - Página de personagem: o próprio mod usa as linhas 3 a 15 em rodízio para boatos, com o contador no espaço 45 da tropa. `relacoes.py` entra no mesmo rodízio, só nas linhas 4 a 15, porque a 3 é a de política.
 - As missões `qst_blank_quest_*` são vagas do Diplomacy. A 3 é a lista de companheiros. A 2, a 6, a 11 e a 16 marcam faixas no script `get_quest`: não use essas.
 - Missão nossa abre com `setup_quest_text` antes de `start_quest`, com doador -1 e os espaços 2, 4 e 6 em -1: o script `cf_is_quest_troop` compara esses três espaços com cada tropa para saber se ela faz parte de uma missão.
+- Obra da vila pilhada: o espaço 37 da vila soma 1 a cada 2 horas em `process_village_raids`, e a vila volta quando passa de 100.
 - Título com `{!}` não é traduzido: troque também o texto em `quests.txt`.
-- Espaços já usados: jogador 501 a 505; cidade ou grupo 990 a 994; companheiro 992 a 998 (pretendente, 996 a 998). O 501 é de uma versão antiga e pode ter valor em partidas salvas. Procure o número nos arquivos do mod antes de usar outro.
+- Espaços já usados: jogador 501 a 507; cidade ou grupo 990 a 994; vila 1010 e 1011; companheiro 992 a 998 (pretendente, 996 a 998). O 501 é de uma versão antiga e pode ter valor em partidas salvas. Procure o número nos arquivos do mod antes de usar outro.

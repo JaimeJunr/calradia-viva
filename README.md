@@ -13,6 +13,7 @@ Um complemento em português para o mod [Diplomacy 4.litdum](https://steamcommun
 - **Avisos das suas terras:** saques, cercos e inimigos por perto ganham destaque quando a terra é sua.
 - **Socorro da guarnição:** cidade ou castelo aliado manda alguns homens se um lorde inimigo atacar você perto dos portões.
 - **Recados:** dá para avisar um lorde aliado de um inimigo próximo ou mandar um companheiro levar uma carta pedindo proteção para uma terra sua.
+- **Ajuda à vila pilhada:** na sua vila ou na do seu reino, dá para pagar madeira e carpinteiros (o tempo que falta cai pela metade), pôr a tropa para trabalhar (duas a quatro vezes mais rápido, conforme os homens) ou os dois.
 
 ## Como usar
 
@@ -31,6 +32,7 @@ Se a Steam atualizar o mod, rode de novo. Se algum ponto do mod tiver mudado, o 
 
 ```bash
 python3 tests/test_aplicar_desfazer.py PASTA_COM_O_MOD_ORIGINAL
+python3 tests/test_vilas.py PASTA_COM_O_MOD_ORIGINAL
 ```
 
 O teste trabalha numa cópia temporária. Ele confere que aplicar duas vezes dá o mesmo resultado e que desfazer devolve os arquivos idênticos. O comportamento dentro do jogo ainda está sendo conferido aos poucos, jogando.
