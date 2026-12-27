@@ -91,6 +91,11 @@ def L(n: int) -> int:
     return LOCAL + n
 
 
+def contained(ops: Ops) -> Ops:
+    """Fecha as operações num bloco: condição falsa solta no script interrompe também o script do jogo que o chamou."""
+    return [(4,), *ops, (3,)]
+
+
 def plan_ops(q: dict[str, int]) -> Ops:
     """Recebe o grupo do lorde e o alvo do pedido; devolve em reg0 a relação para largar o plano e em s38 a recusa."""
     host, asked, plan, goal, need, leader = map(L, range(6))

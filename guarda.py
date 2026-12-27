@@ -6,7 +6,7 @@ Limites combinados com o Jaime em 26/12/2026. O grupo não é do tipo patrulha (
 """
 from collections.abc import Callable
 
-from recados import ANYONE, CLOSE, EACH_PARTY, GLOBAL, KINGDOM, KINGDOMS, L, LEAVE, NEG, PARTY, PLAYER, PLAYER_LINE, REG, REG0, SCRIPT, Ops
+from recados import ANYONE, CLOSE, EACH_PARTY, GLOBAL, KINGDOM, KINGDOMS, L, LEAVE, NEG, PARTY, PLAYER, PLAYER_LINE, REG, REG0, SCRIPT, Ops, contained
 
 HERE = GLOBAL + 401  # cidade da taverna ou grupo encontrado
 VILLAGES, WALLED = (PARTY + 92, PARTY + 202), (PARTY + 22, PARTY + 92)
@@ -133,7 +133,7 @@ def add_guards(scripts: bytes, talk: bytes, q: dict[str, int], insert: Callable,
     raids = 3 + 2 * names.index("process_village_raids")
     rows[raids] = insert(rows[raids], 0, encode((1, mine["cad_guard_round"])))
     rows[1] = rows[1].replace(str(total).encode(), str(total + len(NAMES)).encode())
-    new = zip(NAMES, (offer_ops(sid), hire_ops(q, mine), round_ops(q, sid("remove_troop_from_prison"))))
+    new = zip(NAMES, (offer_ops(sid), contained(hire_ops(q, mine)), contained(round_ops(q, sid("remove_troop_from_prison")))))
     rows += [l for name, ops in new for l in (f"{name} -1\r".encode(), body(ops) + b"\r")]
 
     said = talk.split(b"\n")
