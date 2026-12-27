@@ -2,6 +2,10 @@
 
 A palavra do lorde fica guardada no grupo dele (OBJECT, STATE, UNTIL) e vale por algumas horas ou dias:
 `cad_keep_word` roda logo depois da decisão normal do jogo, senão ela desfaria o pedido em seguida.
+
+O lorde pesa o que está fazendo (`cad_lord_plan`): quanto mais importante o plano, maior a relação para largá-lo.
+Números combinados com o Jaime em 26/12/2026; o jogo não tem essa conta. O cerco abandonado acaba pelo próprio jogo,
+em `process_sieges`, quando quem cercava se afasta.
 """
 from collections.abc import Callable
 
@@ -16,13 +20,17 @@ OBJECT, STATE, UNTIL = 992, 993, 994          # no grupo do lorde; no grupo do j
 LORD, LAND, ARRIVES, ANSWER = 992, 993, 994, 995  # no companheiro que leva a carta
 DAYS, MISSION, MISSION_FACTION, LETTER = 150, 151, 152, 40
 ATTACK, PATROL = 10, 4
+AI_PLAN, AI_GOAL = 4, 5  # no grupo do lorde: o que ele está fazendo e onde (espaços do jogo)
+BESIEGE, RAID, FOLLOW, SCREEN, RETREAT = 1, 5, 11, 12, 14
+NEVER = 1000
+NEED_RAID, NEED_CAMPAIGN, NEED_SIEGE = 10, 20, 40  # relação mínima, de -100 a 100
 SIGHT, ATTACK_HOURS, GUARD_HOURS, MIN_FIT = 10, 8, 120, 30
 NEG, OR = 0x80000000, 0x40000000
 ANYONE, PLAYER_LINE, EACH_TROOP, EACH_PARTY = 4095, 69631, 81919, 77823
 # Estados de conversa que já existem e os nossos, depois do último do mod (1785).
 CLOSE, MEMBER_TALK, MEMBER_ASK, LORD_TALK, LORD_PRETALK, REJOIN = 6, 189, 199, 671, 223, 520
 WARNED, WHOM, LORD_LIST, WHICH, LAND_LIST, READY, CONFIRM, FAREWELL = range(1900, 1908)
-NAMES = ("cad_find_threat", "cad_keep_word", "cad_deliver_letter", "cad_deliver_letters")
+NAMES = ("cad_find_threat", "cad_keep_word", "cad_deliver_letter", "cad_deliver_letters", "cad_lord_plan")
 
 TEXTS = [
     ("warn_ask", "My_lord,_{s37}_is_close_by!_Ride_with_me_against_them!", "Milorde, {s37} está aqui perto! Cavalgue comigo contra o inimigo!"),
@@ -43,6 +51,15 @@ TEXTS = [
     ("let_no_back", "{s37}_read_your_letter_and_refused.", "Enfim o encontrei, {playername}. {s37} leu sua carta e a devolveu. Disse que tem assuntos mais urgentes."),
     ("let_lost_back", "I_could_not_reach_{s37}.", "Enfim o encontrei, {playername}. Procurei {s37} por toda parte, mas não consegui entregar a carta."),
 ]
+# Em lista própria, no fim de aplicar.TEXTS, para não mudar o número dos textos que já existiam.
+PLAN_TEXTS = [
+    ("busy_raid", "My_men_are_raiding_{s37}._Only_for_a_good_friend_would_I_leave_it.", "Meus homens já estão saqueando {s37}, {playername}. Só por um bom amigo eu largaria isso agora."),
+    ("busy_campaign", "I_ride_on_campaign_with_{s37}._Only_for_a_good_friend_would_I_leave.", "Estou em campanha ao lado de {s37}, {playername}. Só por um bom amigo eu deixaria meu posto."),
+    ("busy_siege", "I_have_laid_siege_to_{s37}._Only_for_a_dear_friend_would_I_lift_it.", "Estou com o cerco de {s37} armado, {playername}. Só por um grande amigo eu o abandonaria agora."),
+    ("busy_retreat", "We_are_falling_back_to_{s37}._My_men_cannot_fight_now.", "Estamos recuando para {s37}, {playername}. Meus homens não têm condições de lutar agora."),
+    ("busy_fight", "I_am_already_after_another_enemy.", "Já estou no encalço de outro inimigo, {playername}. Não posso cuidar de dois ao mesmo tempo."),
+    ("let_busy_back", "{s37}_read_your_letter_but_could_not_leave_his_plans.", "Enfim o encontrei, {playername}. {s37} leu sua carta, mas tinha planos em andamento e não quis largá-los. Talvez o fizesse por um amigo mais próximo."),
+]
 
 Ops = list[tuple[int, ...]]
 
@@ -51,7 +68,27 @@ def L(n: int) -> int:
     return LOCAL + n
 
 
-def scripts_ops(sid: Callable[[str], int], mine: dict[str, int]) -> list[tuple[str, Ops]]:
+def plan_ops(q: dict[str, int]) -> Ops:
+    """Recebe o grupo do lorde e o alvo do pedido; devolve em reg0 a relação para largar o plano e em s38 a recusa."""
+    host, asked, plan, goal, need, leader = map(L, range(6))
+
+    def busy(relation: int, text: str) -> Ops:
+        return [(2133, need, relation), (2320, 38, q[text])]
+
+    return [
+        (23, host, 1), (23, asked, 2), (521, plan, host, AI_PLAN), (521, goal, host, AI_GOAL), (2133, need, 0),
+        (4,), (32, goal, 0), (132, goal), (NEG | 31, goal, asked),  # goal 0 é o jogador: já está com ele
+        (4,), (OR | 31, plan, FOLLOW), (31, plan, SCREEN), (1652, leader, goal, 0), (2322, 37, leader), *busy(NEED_CAMPAIGN, "busy_campaign"),
+        (5,), (31, plan, RAID), (2330, 37, goal), *busy(NEED_RAID, "busy_raid"),
+        (5,), (31, plan, BESIEGE), (2330, 37, goal), *busy(NEED_SIEGE, "busy_siege"),
+        (5,), (31, plan, RETREAT), (2330, 37, goal), *busy(NEVER, "busy_retreat"),
+        (5,), (31, plan, ATTACK), *busy(NEVER, "busy_fight"),
+        (3,), (3,),
+        (2133, REG0, need),
+    ]
+
+
+def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) -> list[tuple[str, Ops]]:
     lord, host, best, party, near, x, y = map(L, range(7))
     find = [
         (23, lord, 1), (520, host, lord, 10), (2133, best, -1), (2133, near, SIGHT),
@@ -71,12 +108,13 @@ def scripts_ops(sid: Callable[[str], int], mine: dict[str, int]) -> list[tuple[s
         (1, sid("party_count_fit_for_battle"), host), (30, REG0, MIN_FIT), (2133, act, wish), (2133, goal, target), (3,), (3,),
         (2133, REG0, act), (2133, REG1, goal),
     ]
-    friend, lord, host, land, x, answer = map(L, range(6))
+    friend, lord, host, land, x, answer, liking = map(L, range(7))
     deliver = [
         (23, friend, 1), (520, lord, friend, LORD), (520, land, friend, LAND), (520, host, lord, 10), (2133, answer, 3),
         (4,), (NEG | 560, lord, 8, 0), (32, host, 0), (132, host), (2204, x, host), (31, x, KINGDOM), (2133, answer, 2),
         (NEG | 542, KINGDOM, 8, lord), (2204, x, land), (31, x, KINGDOM),
-        (1, sid("troop_get_player_relation"), lord), (30, REG0, 0), (2133, answer, 1),
+        (1, sid("troop_get_player_relation"), lord), (30, REG0, 0), (2133, liking, REG0), (2133, answer, 4),
+        (1, mine["cad_lord_plan"], host, land), (30, liking, REG0), (2133, answer, 1),
         (2270, x), (2105, x, GUARD_HOURS), (501, host, UNTIL, x), (501, host, OBJECT, land), (501, host, STATE, PATROL), (3,),
         (500, friend, ANSWER, answer), (500, friend, ARRIVES, 0),
     ]
@@ -85,7 +123,7 @@ def scripts_ops(sid: Callable[[str], int], mine: dict[str, int]) -> list[tuple[s
         (2270, now), (6, friend, *COMPANIONS), (540, friend, MISSION, LETTER), (520, x, friend, ARRIVES), (32, x, 0),
         (30, now, x), (1, mine["cad_deliver_letter"], friend), (3,),
     ]
-    return list(zip(NAMES, (find, keep, deliver, round_)))
+    return list(zip(NAMES, (find, keep, deliver, round_, plan_ops(q))))
 
 
 def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) -> dict[str, list[tuple]]:
@@ -101,6 +139,9 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
           (1, mine["cad_find_threat"], SPEAKER), (30, REG0, 0), (501, PARTY, OBJECT, REG0), (2330, 37, REG0), say("warn_ask")], WARNED, []),
         ("cad_warned:lord_pretalk", ANYONE, WARNED,
          [(1, sid("troop_get_player_relation"), SPEAKER), (NEG | 30, REG0, 0), say("warn_hate")], LORD_PRETALK, []),
+        ("cad_warned:lord_pretalk.2", ANYONE, WARNED,
+         [(1, sid("troop_get_player_relation"), SPEAKER), (2133, x, REG0), (521, y, PARTY, OBJECT),
+          (1, mine["cad_lord_plan"], MET, y), (NEG | 30, x, REG0)], LORD_PRETALK, []),
         ("cad_warned:lord_pretalk.1", ANYONE, WARNED,
          [(1, strength, MET, 0), (2133, x, REG0), (1, strength, PARTY, 0), (2105, x, REG0),
           (521, y, PARTY, OBJECT), (1, strength, y, 0), (NEG | 30, x, REG0), say("warn_weak")], LORD_PRETALK, []),
@@ -140,6 +181,7 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
           (4,), (560, TALKER, ARRIVES, 1), (1, mine["cad_deliver_letter"], TALKER), (3,),
           (520, x, TALKER, LORD), (2322, 37, x), (520, x, TALKER, LAND), (2330, 36, x),
           (4,), (540, TALKER, ANSWER, 1), say("let_yes_back"), (5,), (540, TALKER, ANSWER, 2), say("let_no_back"),
+          (5,), (540, TALKER, ANSWER, 4), say("let_busy_back"),
           (5,), say("let_lost_back"), (3,)], REJOIN, []),
     ]
     return {"dlga_lord_talk:lord_ask_follow": warn, "dlga_member_question_2:member_intelgathering_1": letter,
@@ -164,7 +206,7 @@ def add_messages(scripts: bytes, talk: bytes, q: dict[str, int], insert: Callabl
     raids = 3 + 2 * names.index("process_village_raids")
     rows[raids] = insert(rows[raids], 0, encode((1, mine["cad_deliver_letters"])))
     rows[1] = rows[1].replace(str(total).encode(), str(total + len(NAMES)).encode())
-    rows += [l for name, ops in scripts_ops(sid, mine) for l in (f"{name} -1\r".encode(), body(ops) + b"\r")]
+    rows += [l for name, ops in scripts_ops(q, sid, mine) for l in (f"{name} -1\r".encode(), body(ops) + b"\r")]
 
     said = talk.split(b"\n")
     eol = b"\r" if said[1].endswith(b"\r") else b""
