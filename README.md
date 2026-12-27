@@ -15,6 +15,7 @@ Um complemento em português para o mod [Diplomacy 4.litdum](https://steamcommun
 - **Aldeões em armas:** se atacarem você colado a uma vila sua, parte dos moradores entra na batalha do seu lado, mais gente quanto melhor a relação. Quem morre some da vila.
 - **Guarda de mercenários:** enquanto você não tem castelo nem cidade, os mercenários da taverna aceitam guardar uma vila sua por uma semana, paga adiantado (um grupo por vez, até 10 homens). Com castelo ou cidade, use o comissário do Diplomacy.
 - **Pista ao inimigo:** quando um lorde inimigo ataca você, dá para dizer que há presa maior perto de um lugar do seu reino. Se ele acreditar, deixa você em paz por 12 horas e vai até lá. O que ele encontrar decide se foi mentira ou traição, com o preço de cada uma. Um companheiro também pode levar a pista numa carta falsa.
+- **Socorro por carta:** enquanto você não pode nomear um chanceler, um companheiro leva a um lorde do reino o pedido de socorrer um castelo ou cidade sob cerco. O lorde pesa os planos dele, a relação com você e se tem homens para romper o cerco. Com uma cidade, ou castelo e casamento, use o chanceler do Diplomacy.
 - **Recados:** dá para avisar um lorde aliado de um inimigo próximo ou mandar um companheiro levar uma carta pedindo proteção para uma terra sua. O lorde pesa o que está fazendo: larga um saque com relação 10, uma campanha com outro lorde com 20 e um cerco com 40; recuando ou já no encalço de outro inimigo, não vem.
 - **Ajuda à vila pilhada:** na sua vila ou na do seu reino, dá para pagar madeira e carpinteiros (o tempo que falta cai pela metade), pôr a tropa para trabalhar (duas a quatro vezes mais rápido, conforme os homens) ou os dois.
 - **Experiência na derrota:** ao perder uma batalha, você e seus heróis recebem cada um cerca de um quarto da parte que teriam, em média, numa vitória; nunca mais do que nela. Sem inimigo caído, não há ganho. Vale também ao perder ajudando um aliado.
@@ -42,6 +43,7 @@ python3 tests/test_recados.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_aldeoes.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_guarda.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_pista.py PASTA_COM_O_MOD_ORIGINAL
+python3 tests/test_socorro_por_carta.py PASTA_COM_O_MOD_ORIGINAL
 ```
 
 O teste trabalha numa cópia temporária. Ele confere que aplicar duas vezes dá o mesmo resultado e que desfazer devolve os arquivos idênticos. O comportamento dentro do jogo ainda está sendo conferido aos poucos, jogando.
