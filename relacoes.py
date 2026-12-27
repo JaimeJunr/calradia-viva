@@ -6,13 +6,12 @@ Mudança sem motivo conhecido (por exemplo, de gatilhos que não alteramos) é a
 import re
 from collections.abc import Callable
 
-REG, LOCAL, SCRIPT, GLOBAL = 72057594037927936, 1224979098644774912, 936748722493063168, 144115188075855872
+REG, LOCAL, SCRIPT = 72057594037927936, 1224979098644774912, 936748722493063168
 TROOP = PLAYER = 360287970189639680
 WHY = 503           # espaço do jogador que nenhum arquivo do mod usa (26/12/2026)
 # As anotações dividem o rodízio dos boatos do próprio jogo (espaço 45, linhas 4 a 15); a linha 3 é a de política.
 TURN, FIRST, LAST = 45, 4, 15
 NOBLES = (TROOP + 239, TROOP + 508)
-SPEAKER = GLOBAL + 115
 CHANGERS = ("change_player_relation_with_troop", "troop_change_relation_with_troop")
 
 # nome, texto em português, falas e menus (expressão regular sobre o nome da linha)
@@ -62,7 +61,8 @@ TIP_REASONS = [
     ("betray", "Entreguei um nobre do meu reino ao inimigo."),
 ]
 OLD_REASONS = [(n, pt) for n, pt, _ in REASONS] + ONLY_SCRIPTS
-KNOWN = OLD_REASONS + TIP_REASONS
+# "Foi a conversa" é o motivo só das falas sem regra própria: o último interlocutor do jogo não é apagado ao fim da conversa.
+KNOWN = OLD_REASONS + TIP_REASONS + [("talk", "Veio de uma conversa entre nós.")]
 TEXTS = [
     ("rel_note", "Relation:_from_{reg1}_to_{reg2}._{s36}", "Relação: de {reg1} para {reg2}. {s36}"),
     ("rel_talk", "It_came_from_a_talk_between_us.", "Veio de uma conversa entre nós."),
@@ -114,7 +114,7 @@ def add_memory(scripts: bytes, menus: bytes, talk: bytes, q: dict[str, int], ins
     said = talk.split(b"\n")
     for i, line in enumerate(said):
         if line.startswith(b"dlga_") and any(t in line for t in tags):
-            why = reason_of(line.split()[0].decode())
+            why = reason_of(line.split()[0].decode()) or NUMBER["talk"]
             said[i] = annotate(line, talk_blocks, lambda _, w=why: w, tags, encode)
 
     listed = menus.split(b"\n")
@@ -141,12 +141,16 @@ def add_memory(scripts: bytes, menus: bytes, talk: bytes, q: dict[str, int], ins
 
             listed[i] = annotate(line, menu_blocks, lambda c: owner[c], tags, encode)
 
+    # Mudança entre dois nobres não passa pela anotação: sem isto, o motivo dela sobraria para a próxima mudança do jogador.
+    between = 3 + 2 * names.index(CHANGERS[1])
+    rows[between] = insert(rows[between], 0, encode((500, PLAYER, WHY, 0)))
+
     noble, reason, turn, after = LOCAL, LOCAL + 5, LOCAL + 6, LOCAL + 4
     at = 3 + 2 * names.index(CHANGERS[0])
     chain: list[tuple[int, ...]] = [(4,)]
     for name, _ in KNOWN:
         chain += [(31, reason, NUMBER[name]), (2320, 36, q[f"rel_{name}"]), (5,)]
-    chain += [(31, noble, SPEAKER), (2320, 36, q["rel_talk"]), (5,), (2320, 36, q["rel_unknown"]), (3,)]
+    chain += [(2320, 36, q["rel_unknown"]), (3,)]
     rows[at] = insert(rows[at], 0, encode(
         (4,), (33, noble, *NOBLES), *chain,
         (520, turn, noble, TURN), (2105, turn, 1), (4,), (0x80000000 | 33, turn, FIRST, LAST + 1), (2133, turn, FIRST), (3,),

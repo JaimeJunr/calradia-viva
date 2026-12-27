@@ -18,6 +18,8 @@ Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `a
 - Operação: `código número_de_argumentos argumentos...`. Blocos abrem com 4, 6, 7, 11 e 12 e fecham com 3; 5 é o "senão". Bloco 4 em que tudo falha não barra o que vem depois: para barrar uma opção de menu, use o "ou" (0x40000000). Toda edição precisa acertar a contagem de operações do bloco.
 - Condição falsa solta num script, fora de bloco, interrompe também quem o chamou. Script nosso chamado pelo jogo fecha tudo num bloco (`contained` em `recados.py`); `tests/test_scripts_nao_falham.py` barra o resto. Foi o que travou todas as batalhas do mapa em 26/12/2026.
 - O byte mais alto do argumento diz o tipo (1 registrador, 2 global, 5 tropa, 7 missão, 9 lugar ou grupo, 13 script, 17 local, 22 texto rápido).
+- O global 115 é o último interlocutor e continua valendo depois da conversa: não serve para saber se o jogador está conversando.
+- O espaço 506 do jogador diz que os companheiros da versão antiga já entraram na lista (`companheiros.py`); não reaproveite.
 - Não guarde um texto num espaço (slot): guarde um número pequeno e escolha o texto na hora, como `relacoes.py` faz com os motivos.
 - Guarde o identificador do lugar ou da pessoa e remonte o texto quando precisar; não conte com registrador de texto entre um evento e outro.
 - Incluir ou remover um texto desloca os números dos seguintes. Comparar com a versão instalada acusa essa diferença sem ser defeito.
