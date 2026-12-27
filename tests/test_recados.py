@@ -57,7 +57,7 @@ class FakeRealm(FakeGame):
         elif name in r.NAMES:
             before = getattr(self, "args", None)
             self.args = args
-            self.run(parse(self.scripts[self.names.index(name)], 0)[0])
+            self.script(name)
             self.args = before
 
     def warn(self) -> str:

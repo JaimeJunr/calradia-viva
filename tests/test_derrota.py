@@ -51,7 +51,7 @@ class FakeBattle(FakeGame):
         return True
 
     def lose(self) -> dict[int, int]:
-        self.run(parse(self.scripts[self.names.index(d.LESSON)], 0)[0])
+        self.script(d.LESSON)
         return self.xp
 
 

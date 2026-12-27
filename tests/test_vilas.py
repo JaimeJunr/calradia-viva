@@ -135,10 +135,16 @@ class FakeGame:
         elif code in (1030, 1031):
             self.rest = [get(x) for x in a]
         elif code == 1:
+            self.failed = False
             self.call(self.names[a[0] & 0xFFFFFF], [get(x) for x in a[1:]])
+            return not self.failed
         else:
             assert code in IGNORED, f"operação {code} sem simulação: {a}"
         return True
+
+    def script(self, name: str) -> None:
+        """Como no jogo, a condição falsa solta no script chamado interrompe também quem o chamou."""
+        self.failed = not self.run(parse(self.scripts[self.names.index(name)], 0)[0])
 
     def call(self, name: str, args: list[int]) -> None:
         if name in STUBS:
@@ -150,7 +156,7 @@ class FakeGame:
             if name == "village_set_state":
                 self.slots["p", args[0]][35] = args[1]
             else:
-                self.run(parse(self.scripts[self.names.index(name)], 0)[0])
+                self.script(name)
 
     def option(self, name: str) -> tuple[list[Op], list[Op]]:
         for line in self.menus:

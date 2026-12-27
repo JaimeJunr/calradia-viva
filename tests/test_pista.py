@@ -73,7 +73,7 @@ class FakeRoad(FakeGame):
             self.sides.append(args)
         elif name in p.NAMES or name in r.NAMES:
             before, self.args = self.args, args
-            self.run(parse(self.scripts[self.names.index(name)], 0)[0])
+            self.script(name)
             self.args = before
 
     def run(self, ops) -> bool:
@@ -232,6 +232,15 @@ def check_second_tip(files: dict[str, bytes]) -> None:
     assert not game.changes and game.honor == 0, "cobraria a mentira em tempo de paz"
 
 
+def check_map_battles(files: dict[str, bytes]) -> None:
+    game = FakeRoad(files)
+    simulate = parse(game.scripts[game.names.index("game_event_simulate_battle")], 0)[0]
+    ours = next(op for op in simulate if op[0] == 1)
+    game.args = [HOST, PREY]
+    assert game.names[ours[1][0] & 0xFFFFFF] == "cad_tip_battle"
+    assert game.run([ours, (2133, [(2 << 56) + 9999, 1])]) and game.globals.get(9999) == 1, "a batalha do mapa não chegaria a ser calculada"
+
+
 def check_letter(files: dict[str, bytes]) -> None:
     def send(roll: int) -> FakeRoad:
         game = FakeRoad(files, roll=roll)
@@ -262,6 +271,6 @@ def check_letter(files: dict[str, bytes]) -> None:
 
 if __name__ == "__main__":
     edited = aplicar.edit({n: (Path(sys.argv[1]) / n).read_bytes() for n in aplicar.FILES}, [])
-    for part in (check_talk, check_outcomes, check_second_tip, check_letter):
+    for part in (check_talk, check_outcomes, check_second_tip, check_map_battles, check_letter):
         part(edited)
     print("ok: pista ao inimigo, mentira, traição e carta falsa")
