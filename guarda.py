@@ -24,7 +24,7 @@ NAMES = ("cad_guard_offer", "cad_guard_hire", "cad_guard_round")
 
 TEXTS = [
     ("guard_ask", "I_want_you_to_guard_a_village_of_mine.", "Quero que guardem uma vila minha por uma semana."),
-    ("guard_where", "Which_village?", "Serviço de guarda? Já fizemos disso. Qual é a vila?"),
+    ("guard_where", "Which_village?", "Serviço de guarda? Já fizemos muitos. Qual é a vila?"),
     ("guard_place", "{s37}.", "{s37}."),
     ("guard_no", "Never_mind.", "Deixem para lá."),
     ("guard_terms", "{reg10}_men,_{reg11}_denars,_one_week_in_{s37}.", "Por {reg11} denares, pagos agora, {reg10} {reg14?homens:homem} daqui {reg14?guardam:guarda} {s37} por uma semana. Depois disso, seguimos nosso caminho."),
@@ -53,6 +53,10 @@ def offer_ops(sid: Callable[[str], int]) -> Ops:
     ]
 
 
+def loyal(guard: int) -> Ops:
+    return [(4,), (33, KINGDOM, *KINGDOMS), (1620, guard, KINGDOM), (5,), (1620, guard, PLAYER_FACTION), (3,)]
+
+
 def hire_ops(q: dict[str, int], mine: dict[str, int]) -> Ops:
     place, men, kind, left, guard, until = map(L, range(6))
     return [
@@ -60,7 +64,7 @@ def hire_ops(q: dict[str, int], mine: dict[str, int]) -> Ops:
         (521, place, PARTY, PLACE), (521, kind, HERE, TROOP_KIND), (521, left, HERE, TROOP_COUNT),
         (2106, left, men), (501, HERE, TROOP_COUNT, left), (1529, PLAYER, PRICE),
         (1103, 1), (1100, HERE, TEMPLATE), (2133, guard, REG0), (1610, guard, kind, men),
-        (4,), (33, KINGDOM, *KINGDOMS), (1620, guard, KINGDOM), (5,), (1620, guard, PLAYER_FACTION), (3,),
+        *loyal(guard),
         (2330, 37, place), (1669, guard, q["guard_name"]),
         (1625, 1, place), (1640, guard, 2), (1643, guard, 1), (1642, guard, 1), (1639, guard, 100),
         # O caminho não conta na semana paga.
@@ -77,6 +81,8 @@ def round_ops(q: dict[str, int], free: int) -> Ops:
         (5,), (NEG | 541, guard, GUARD, place), (2133, over, 2),  # o número já é de outro grupo
         (5,), (1609, x, guard), (NEG | 31, x, TEMPLATE_ID), (2133, over, 2),
         (5,), (521, x, guard, UNTIL), (30, now, x), (1680, x, guard), (NEG | 30, x, 0), (2133, over, 1), (3,),
+        # Se o jogador troca de reino, a guarda continua do lado de quem pagou.
+        (4,), (31, over, 0), *loyal(guard), (3,),
         (32, over, 0), (501, PARTY, GUARD, 0),
         (4,), (31, over, 1),
         # Lorde preso por eles sai livre, senão sumiria com o grupo.

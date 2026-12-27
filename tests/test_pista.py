@@ -41,7 +41,7 @@ class FakeRoad(FakeGame):
                 return value == get(a[2])
             put(a[0], value)
             return True
-        side = lambda x: {HOST: FOE, PREY: REALM, 0: REALM}.get(x, REALM if x in (PLACE, NEAR) else FOE)
+        side = lambda x: {HOST: self.lords[ENEMY], PREY: REALM, 0: REALM}.get(x, REALM if x in (PLACE, NEAR) else FOE)
         reads = {23: lambda: self.args[get(a[1]) - 1], 2173: lambda: self.lords.get(get(a[1]), FOE), 2204: lambda: side(get(a[1])),
                  2190: lambda: 10 if get(a[1]) == get(a[2]) else -10, 2170: lambda: self.skill, 2270: lambda: self.hour,
                  2136: lambda: self.rolls.pop(0), 2281: lambda: abs(self.where[get(a[1])] - self.where[get(a[2])]),
@@ -209,6 +209,29 @@ def check_outcomes(files: dict[str, bytes]) -> None:
     assert not game.changes and game.honor == 0, "sem pista, a batalha é do jogo"
 
 
+def check_second_tip(files: dict[str, bytes]) -> None:
+    game = FakeRoad(files)
+    game.tip()
+    game.hour += 13
+    game.rolls, game.picked, game.where[NEAR] = [99], NEAR, 5
+    assert not game.tip()
+    game.reg.update({0: 7, 1: -1})
+    game.call("cad_keep_word", [ENEMY, HOST])
+    assert game.reg[1] == PLACE, "a pista recusada mudaria o destino da que ele aceitou"
+
+    game = FakeRoad(files)
+    game.tip()
+    game.where[HOST] = 20
+    game.where[PREY] = 90
+    game.pass_hours(2)
+    game.lords[ENEMY] = REALM  # mudou de reino: não há mais relação hostil
+    game.reg.update({0: 7, 1: -1})
+    game.call("cad_keep_word", [ENEMY, HOST])
+    assert game.reg[0] == 7, "seguiria a pista em tempo de paz"
+    game.pass_hours(10)
+    assert not game.changes and game.honor == 0, "cobraria a mentira em tempo de paz"
+
+
 def check_letter(files: dict[str, bytes]) -> None:
     def send(roll: int) -> FakeRoad:
         game = FakeRoad(files, roll=roll)
@@ -239,6 +262,6 @@ def check_letter(files: dict[str, bytes]) -> None:
 
 if __name__ == "__main__":
     edited = aplicar.edit({n: (Path(sys.argv[1]) / n).read_bytes() for n in aplicar.FILES}, [])
-    for part in (check_talk, check_outcomes, check_letter):
+    for part in (check_talk, check_outcomes, check_second_tip, check_letter):
         part(edited)
     print("ok: pista ao inimigo, mentira, traição e carta falsa")

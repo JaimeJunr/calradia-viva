@@ -40,10 +40,10 @@ MENU_TEXTS = {
         "Não tenho os {reg7} denares para a madeira e os carpinteiros."),
     "mno_cad_rebuild_work": (
         "Put_my_{reg10}_able_men_to_work_({reg11}_{reg12?days:day}).",
-        "Pôr meus {reg10} homens de pé para trabalhar ({reg11} {reg12?dias:dia} de obra)."),
+        "Acampar aqui e pôr meus {reg10} homens sãos na obra ({reg11} {reg12?dias:dia})."),
     "mno_cad_rebuild_few": (
         "I_need_at_least_ten_able_men_to_help_with_the_work.",
-        "Preciso de ao menos dez homens de pé para ajudar na obra."),
+        "Preciso de ao menos dez homens sãos para ajudar na obra."),
     "mno_cad_rebuild_back": ("Go_back.", "Voltar."),
 }
 

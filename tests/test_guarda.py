@@ -106,6 +106,12 @@ def check(files: dict[str, bytes]) -> None:
     assert MINE not in game.templates and game.freed == [LORD] and game.said[-1] == "qstr_guard_over"
     assert game.offered() == 2, "terminado o contrato, dá para contratar de novo"
 
+    game = FakeTavern(files)
+    game.hire()
+    game.globals[415] = 17
+    game.pass_hours(2)
+    assert game.orders[1620] == 17, "a guarda ficaria no reino que o jogador deixou"
+
     for lost in ("morto", "número de outro grupo", "outro modelo"):
         game = FakeTavern(files)
         game.hire()

@@ -17,6 +17,7 @@ PERSUASION = (19 << 56) + 7
 KING, MARSHAL, REPUTATION, CUNNING, LED_PARTY, PRISONER = 11, 8, 52, 4, 10, 8  # espaços do próprio jogo
 LORD_PARTY, PEACE_UNTIL = 13, 3
 ARRIVED, SEEN = 999, 1001  # no grupo do lorde
+TOLD_PLACE, BELIEVED = 993, 994  # no grupo do jogador: o lugar dito na conversa e se o lorde acreditou
 FOOLED = 999               # no lorde: até quando não acredita de novo
 ACCUSED = 999              # no jogador: 1 quando o rei vai acusá-lo de traição
 PEACE, WAIT, GRUDGE = 12, 6, 720
@@ -27,22 +28,22 @@ RED = 0xFF5555
 NAMES = ("cad_tip_listens", "cad_tip_roll", "cad_tip_go", "cad_tip_battle", "cad_tip_round", "cad_tip_letter")
 
 TEXTS = [
-    ("tip_ask", "Wait!_I_am_small_prey._I_know_where_there_is_better.", "Espere! Sou peixe pequeno. Sei onde há presa bem maior do que eu."),
+    ("tip_ask", "Wait!_I_am_small_prey._I_know_where_there_is_better.", "Espere! Sou peixe pequeno. Deixe-me ir, e direi onde há presa bem maior."),
     ("tip_where", "Speak_quickly._Where?", "Fale depressa, antes que eu perca a paciência. Onde?"),
     ("tip_place", "Near_{s37}.", "Perto de {s37}."),
     ("tip_no", "Forget_it.", "Esqueça o que eu disse."),
     ("tip_believed", "If_you_lied,_I_will_remember_it.", "Perto de {s37}, então. Siga seu caminho, {playername}. Se for mentira, eu não vou me esquecer."),
     ("tip_doubted", "A_coward's_tale!_To_arms!", "Conversa de quem quer salvar a pele! Homens, às armas!"),
-    ("tip_hit", "{s37}_has_attacked_{s36},_thanks_to_your_word.", "{s37} atacou {s36}, no lugar que você indicou."),
+    ("tip_hit", "{s37}_has_attacked_{s36},_thanks_to_your_word.", "{s37} atacou {s36}, graças à pista que você deu."),
     ("tip_out", "Your_realm_has_learned_that_you_gave_up_{s36}.", "Seu reino descobriu que foi você quem entregou {s36} ao inimigo!"),
     ("tip_lie", "{s37}_found_no_one_near_{s36}._He_knows_you_lied.", "{s37} não encontrou ninguém perto de {s36} e sabe que você mentiu."),
-    ("tip_letter_ask", "I_need_you_to_carry_a_false_letter_to_an_enemy_lord.", "Preciso que leve uma carta falsa a um lorde inimigo."),
+    ("tip_letter_ask", "I_need_you_to_carry_a_false_letter_to_an_enemy_lord.", "Leve uma carta falsa para atrair um lorde inimigo."),
     ("tip_letter_whom", "A_dangerous_game._Who_is_it_for?", "É um jogo perigoso. A quem devo entregá-la?"),
     ("tip_letter_name", "To_{s37}.", "A {s37}."),
     ("tip_letter_which", "And_where_should_the_letter_send_{s37}?", "E para onde a carta deve mandar {s37}?"),
-    ("tip_letter_ready", "The_letter_will_tell_{s37}_of_easy_prey_near_{s36}.", "A carta dirá a {s37} que há presa fácil perto de {s36}. Ficarei alguns dias na estrada. Parto agora?"),
-    ("tip_yes_back", "{s37}_believed_the_letter_and_rode_for_{s36}.", "Enfim o encontrei, {playername}. {s37} acreditou na carta e mandou selar os cavalos para {s36}."),
-    ("tip_no_back", "{s37}_did_not_believe_the_letter.", "Enfim o encontrei, {playername}. {s37} leu a carta, riu e a jogou no fogo. Não acreditou em uma palavra."),
+    ("tip_letter_ready", "The_letter_will_tell_{s37}_of_easy_prey_near_{s36}.", "A carta dirá a {s37} que há presa fácil perto de {s36}. Se não achar ninguém, saberá que foi enganado. Se atacar um dos nossos, será traição. Ficarei alguns dias na estrada. Parto agora?"),
+    ("tip_yes_back", "{s37}_believed_the_letter_and_rode_for_{s36}.", "Até que enfim, {playername}! {s37} acreditou na carta e mandou selar os cavalos para {s36}."),
+    ("tip_no_back", "{s37}_did_not_believe_the_letter.", "Até que enfim, {playername}! {s37} leu a carta, riu e a jogou no fogo. Não acreditou em uma palavra."),
     *[(f"rel_{name}", f"Reason:_{name}.", pt) for name, pt in TIP_REASONS],
 ]
 
@@ -100,7 +101,10 @@ def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, in
         (4,), (540, PLAYER, ACCUSED, 1), (500, PLAYER, ACCUSED, 0), (31, HOMAGE, 1), (33, KINGDOM, *KINGDOMS),
         (1, sid("indict_lord_for_treason"), PLAYER, KINGDOM), (3,),
         (2270, now), (6, lord, *LORDS), (520, host, lord, LED_PARTY), (32, host, 0), (132, host), (541, host, STATE, HUNT),
-        (1680, x, host), (NEG | 30, x, 0), (521, place, host, OBJECT),
+        (1680, x, host), (NEG | 30, x, 0),
+        # Com a paz ou a troca de reino, a pista é esquecida sem cobrança.
+        (4,), (2204, x, host), (2190, x, x, KINGDOM), (30, x, 0), (501, host, STATE, 0), (3,), (541, host, STATE, HUNT),
+        (521, place, host, OBJECT),
         (4,), (541, host, ARRIVED, 0),
         (4,), (NEG | 561, host, UNTIL, now), (501, host, STATE, 0),  # não chegou: esquece a pista
         (5,), (2281, x, host, place), (NEG | 32, x, AT_PLACE), (2120, x, now, WAIT), (501, host, ARRIVED, x),
@@ -139,10 +143,10 @@ def lines(q: dict[str, int], mine: dict[str, int]) -> dict[str, list[tuple]]:
         ("cad_tip_where:cad_tip_places", ANYONE, WHERE, [say("tip_where")], PLACES, []),
         ("cad_tip_places:cad_tip_told", EACH_PARTY, PLACES,
          [(50, x), (33, x, *CENTERS), *ours_near(PARTY, NEAR_PLAYER), (2330, 37, x), say("tip_place")], TOLD,
-         [(50, x), (501, HERE, OBJECT, x), (1, mine["cad_tip_roll"], SPEAKER), (501, HERE, SEEN, REG0)]),
+         [(50, x), (501, PARTY, TOLD_PLACE, x), (1, mine["cad_tip_roll"], SPEAKER), (501, PARTY, BELIEVED, REG0)]),
         ("cad_tip_places:close_window", PLAYER_LINE, PLACES, [say("tip_no")], CLOSE, []),
-        ("cad_tip_told:close_window", ANYONE, TOLD, [(541, HERE, SEEN, 1), (521, x, HERE, OBJECT), (2330, 37, x), say("tip_believed")], CLOSE,
-         [(521, x, HERE, OBJECT), (1, mine["cad_tip_go"], SPEAKER, x), (2270, y), (2105, y, PEACE), (501, HERE, PEACE_UNTIL, y),
+        ("cad_tip_told:close_window", ANYONE, TOLD, [(541, PARTY, BELIEVED, 1), (521, x, PARTY, TOLD_PLACE), (2330, 37, x), say("tip_believed")], CLOSE,
+         [(521, x, PARTY, TOLD_PLACE), (1, mine["cad_tip_go"], SPEAKER, x), (2270, y), (2105, y, PEACE), (501, HERE, PEACE_UNTIL, y),
           (1644, HERE, PEACE), (2133, LEAVE, 1)]),
         ("cad_tip_told:close_window.1", ANYONE, TOLD, [say("tip_doubted")], CLOSE, []),
     ]
