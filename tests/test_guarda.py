@@ -56,7 +56,7 @@ class FakeTavern(FakeGame):
         elif name == "remove_troop_from_prison":
             self.freed.append(args[0])
         elif name in g.NAMES:
-            self.run(parse(self.scripts[self.names.index(name)], 0)[0])
+            self.script(name)
 
     def say(self, name: str) -> bool:
         tokens = next(t for t in self.talk if t and t[0] == "dlga_" + name)

@@ -76,7 +76,7 @@ class FakeVillage(FakeGame):
         elif name == "remove_troop_from_prison":
             self.freed.append(args[0])
         elif name in (a_.SEND, a_.RETURN):
-            self.run(parse(self.scripts[self.names.index(name)], 0)[0])
+            self.script(name)
 
     def size(self, party: int) -> int:
         return sum(n for n, _ in self.members.get(party, {}).values())

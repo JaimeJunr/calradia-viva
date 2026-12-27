@@ -59,7 +59,7 @@ class FakeSiege(FakeGame):
                            "party_calculate_strength": self.power.get(args[0], 0), "party_count_fit_for_battle": 80}[name]
         elif name in r.NAMES or name == "cad_tip_letter":
             before, self.args = self.args, args
-            self.run(parse(self.scripts[self.names.index(name)], 0)[0])
+            self.script(name)
             self.args = before
 
     def say(self, name: str, picked: int = CASTLE) -> bool:

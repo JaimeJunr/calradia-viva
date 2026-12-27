@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 from recados import (AI_PLAN, ANSWER, ANYONE, BESIEGE, CENTERS, CLOSE, CONFIRM, EACH_PARTY, EACH_TROOP, FOLLOW, GLOBAL, HUNT, KIND,
                      KINGDOM, KINGDOMS, L, LAND, LEAVE, LORD, LORDS, MEMBER_ASK, MEMBER_TALK, NEG, OBJECT, PARTY, PATROL, PLAYER,
-                     PLAYER_LINE, REG0, SCREEN, SCRIPT, SPEAKER, STATE, UNTIL, Ops)
+                     PLAYER_LINE, REG0, SCREEN, SCRIPT, SPEAKER, STATE, UNTIL, Ops, contained)
 from relacoes import NUMBER, TIP_REASONS, WHY
 
 HERE, HOMAGE = GLOBAL + 401, GLOBAL + 194
@@ -124,7 +124,7 @@ def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, in
         (1, mine["cad_tip_listens"], lord), (31, REG0, 1), (1, mine["cad_tip_roll"], lord), (31, REG0, 1),
         (500, friend, ANSWER, 5), (1, mine["cad_tip_go"], lord, place),
     ]
-    return list(zip(NAMES, (listens, roll, go, battle, round_, letter)))
+    return list(zip(NAMES, (listens, roll, go, contained(battle), round_, contained(letter))))
 
 
 def lines(q: dict[str, int], mine: dict[str, int]) -> dict[str, list[tuple]]:
