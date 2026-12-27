@@ -25,5 +25,6 @@ Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `a
 - As missões `qst_blank_quest_*` são vagas do Diplomacy. A 3 é a lista de companheiros. A 2, a 6, a 11 e a 16 marcam faixas no script `get_quest`: não use essas.
 - Missão nossa abre com `setup_quest_text` antes de `start_quest`, com doador -1 e os espaços 2, 4 e 6 em -1: o script `cf_is_quest_troop` compara esses três espaços com cada tropa para saber se ela faz parte de uma missão.
 - Obra da vila pilhada: o espaço 37 da vila soma 1 a cada 2 horas em `process_village_raids`, e a vila volta quando passa de 100.
+- Baixas do inimigo na batalha: grupo 18, zerado no começo de cada encontro. O script `party_give_xp_and_gold` só roda na vitória; a operação 1674 divide por peso (jogador 10, herói 3, soldado 1; lido no executável 1.174 em 0x5490f0) e não passa pelos multiplicadores do `module.ini`. `derrota.py` usa a mesma conta em `menu_total_defeat` e no ramo de derrota de `menu_join_battle`.
 - Título com `{!}` não é traduzido: troque também o texto em `quests.txt`.
 - Espaços já usados: jogador 501 a 507; cidade ou grupo 990 a 994; vila 1010 e 1011; companheiro 992 a 998 (pretendente, 996 a 998). O 501 é de uma versão antiga e pode ter valor em partidas salvas. Procure o número nos arquivos do mod antes de usar outro.
