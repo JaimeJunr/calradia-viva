@@ -18,8 +18,10 @@ COMPANIONS, LORDS = (TROOP + 239, TROOP + 255), (TROOP + 239, TROOP + 508)
 CENTERS, KINGDOMS = (PARTY + 22, PARTY + 202), (FACTION + 15, FACTION + 21)
 OBJECT, STATE, UNTIL = 992, 993, 994          # no grupo do lorde; no grupo do jogador, OBJECT é o inimigo avistado
 LORD, LAND, ARRIVES, ANSWER = 992, 993, 994, 995  # no companheiro que leva a carta
+KIND = 1001  # no companheiro: 1 se a carta é falsa (pista.py)
 DAYS, MISSION, MISSION_FACTION, LETTER = 150, 151, 152, 40
 ATTACK, PATROL = 10, 4
+HUNT = 20  # palavra de um lorde inimigo que acreditou numa pista (pista.py)
 AI_PLAN, AI_GOAL = 4, 5  # no grupo do lorde: o que ele está fazendo e onde (espaços do jogo)
 BESIEGE, RAID, FOLLOW, SCREEN, RETREAT = 1, 5, 11, 12, 14
 NEVER = 1000
@@ -104,6 +106,7 @@ def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, in
         (132, target), (1694, x, host), (4,), (33, x, *CENTERS), (521, y, x, 54), (5,), (2133, y, -1), (3,), (NEG | 30, y, 0),
         (4,), (31, wish, ATTACK), (1694, x, target), (NEG | 30, x, 0), (2281, x, target, host), (NEG | 30, x, 2 * SIGHT),
         (2133, act, wish), (2133, goal, target),
+        (5,), (31, wish, HUNT), (2133, act, PATROL), (2133, goal, target),
         (5,), (31, wish, PATROL), (2204, x, host), (2204, y, target), (31, x, y),
         (1, sid("party_count_fit_for_battle"), host), (30, REG0, MIN_FIT), (2133, act, wish), (2133, goal, target), (3,), (3,),
         (2133, REG0, act), (2133, REG1, goal),
@@ -158,7 +161,7 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
         ("cad_whom:cad_lords", ANYONE, WHOM, [say("let_whom")], LORD_LIST, []),
         ("cad_lords:cad_which", EACH_TROOP, LORD_LIST,
          [(50, x), (33, x, *LORDS), (540, x, 2, 2), (2173, y, x), (31, y, KINGDOM), (NEG | 542, KINGDOM, 8, x), (NEG | 560, x, 8, 0),
-          (520, y, x, 10), (32, y, 0), (132, y), (2322, 37, x), say("let_name")], WHICH, [(50, x), (500, SPEAKER, LORD, x)]),
+          (520, y, x, 10), (32, y, 0), (132, y), (2322, 37, x), say("let_name")], WHICH, [(50, x), (500, SPEAKER, LORD, x), (500, SPEAKER, KIND, 0)]),
         never_mind(LORD_LIST, "cad_lords:do_member_trade"),
         ("cad_which:cad_lands", ANYONE, WHICH, [(520, x, SPEAKER, LORD), (2322, 37, x), say("let_which")], LAND_LIST, []),
         ("cad_lands:cad_ready", EACH_PARTY, LAND_LIST,
@@ -182,6 +185,7 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
           (520, x, TALKER, LORD), (2322, 37, x), (520, x, TALKER, LAND), (2330, 36, x),
           (4,), (540, TALKER, ANSWER, 1), say("let_yes_back"), (5,), (540, TALKER, ANSWER, 2), say("let_no_back"),
           (5,), (540, TALKER, ANSWER, 4), say("let_busy_back"),
+          (5,), (540, TALKER, ANSWER, 5), say("tip_yes_back"), (5,), (540, TALKER, ANSWER, 6), say("tip_no_back"),
           (5,), say("let_lost_back"), (3,)], REJOIN, []),
     ]
     return {"dlga_lord_talk:lord_ask_follow": warn, "dlga_member_question_2:member_intelgathering_1": letter,

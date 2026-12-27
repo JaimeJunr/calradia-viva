@@ -2,7 +2,7 @@
 
 Anotações de viagem, companheiros procurados, memória das relações, comparação de itens, avisos das suas terras,
 socorro da guarnição, recados, pista dos bandidos, ajuda às vilas pilhadas, experiência na derrota,
-aldeões em armas e guarda de mercenários.
+aldeões em armas, guarda de mercenários e pista ao inimigo.
 
 Uso: aplicar.py [--desfazer] [--mod PASTA]
 A Steam pode trocar os arquivos ao atualizar o mod; rode de novo para refazer.
@@ -24,6 +24,7 @@ import companheiros
 import comparar_itens
 import derrota
 import guarda
+import pista
 import recados
 import relacoes
 import socorro
@@ -70,6 +71,7 @@ TEXTS = [
     *recados.PLAN_TEXTS,
     *aldeoes.TEXTS,
     *guarda.TEXTS,
+    *pista.TEXTS,
 ]
 PT_FIX = {
     INFO_PT: {"ip_dplmc_info": "Anotações de viagem e Diplomacia"},
@@ -251,6 +253,7 @@ def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
     scripts, menus = derrota.add_lesson(scripts, menus, q, insert, encode, comparar_itens.body, find)
     scripts, menus = aldeoes.add_villagers(scripts, menus, q, insert, encode, comparar_itens.body, find)
     scripts, talk = guarda.add_guards(scripts, talk, q, insert, encode, comparar_itens.body, find)
+    scripts, talk = pista.add_tips(scripts, talk, q, insert, encode, comparar_itens.body, find)
     return {
         "scripts.txt": scripts,
         "conversation.txt": talk,
