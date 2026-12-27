@@ -8,6 +8,7 @@ Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `a
 - Teste sempre numa cópia: `python3 tests/test_aplicar_desfazer.py PASTA_COM_O_MOD_ORIGINAL`.
 - Nunca versione arquivo do jogo, do Diplomacy ou partida salva.
 - Limite que o jogo não tem (quantidade, prazo, tamanho) é decisão de projeto: diga ao usuário e registre no módulo.
+- Nada nosso substitui nem supera o que o jogo ou o Diplomacy já oferecem (comissário, chanceler, tesoureiro). Compare antes de propor e ponha limites que deixem o original melhor. Pedido do Jaime em 26/12/2026.
 - Lorde, rei e guarnição têm planos próprios. Antes de criar algo que dependa deles, veja o que estão fazendo (grupo: espaço 4 é o plano, 5 é o alvo; `cad_lord_plan` já pesa isso contra a relação) e procure nos arquivos do jogo outros fatores que pesem na decisão. Pedido do Jaime em 26/12/2026.
 - Texto de tela soa como o jogo, medieval e em pt-BR.
 
@@ -28,4 +29,4 @@ Complemento em português para o Diplomacy 4.litdum (Mount & Blade: Warband). `a
 - Obra da vila pilhada: o espaço 37 da vila soma 1 a cada 2 horas em `process_village_raids`, e a vila volta quando passa de 100.
 - Baixas do inimigo na batalha: grupo 18, zerado no começo de cada encontro. O script `party_give_xp_and_gold` só roda na vitória; a operação 1674 divide por peso (jogador 10, herói 3, soldado 1; lido no executável 1.174 em 0x5490f0) e não passa pelos multiplicadores do `module.ini`. `derrota.py` usa a mesma conta em `menu_total_defeat` e no ramo de derrota de `menu_join_battle`.
 - Título com `{!}` não é traduzido: troque também o texto em `quests.txt`.
-- Espaços já usados: jogador 501 a 507; cidade ou grupo 990 a 994; vila 990, 991, 995, 1010 e 1011; companheiro 992 a 998 (pretendente, 996 a 998). O 501 é de uma versão antiga e pode ter valor em partidas salvas. Procure o número nos arquivos do mod antes de usar outro.
+- Espaços já usados: jogador 501 a 507; cidade ou grupo 990 a 994; vila 990, 991, 995, 1010 e 1011; grupo do jogador e guarda 996 a 998; companheiro 992 a 998 (pretendente, 996 a 998). O 501 é de uma versão antiga e pode ter valor em partidas salvas. Procure o número nos arquivos do mod antes de usar outro.
