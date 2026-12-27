@@ -27,7 +27,7 @@ class FakeSiege(FakeGame):
                            ("t", LORD): {2: 2, 10: HOST, 8: -1}, ("t", FRIEND): {}, ("t", 0): {30: spouse}, ("f", REALM): {8: 999}})
         self.power = {HOST: 100, CASTLE: 50, FOE: foe, FOE2: 60}
         self.far = {HOST: 40, FOE: 1, FOE2: 30}
-        self.alive, self.inside, self.taken = {HOST, FOE, FOE2, *range(22, 202)}, {}, False
+        self.alive, self.inside, self.taken, self.sides = {HOST, FOE, FOE2, *range(22, 202)}, {}, False, {}
         self.globals = {115: FRIEND, 415: REALM, 114: FRIEND}
 
     def step(self, code: int, a: list[int], get, put) -> bool:
@@ -35,7 +35,7 @@ class FakeSiege(FakeGame):
             return get(a[0]) in self.alive
         if code == 542:
             return self.slots["f", get(a[0])].get(get(a[1]), 0) == get(a[2])
-        side = lambda p: ENEMY if p in (FOE, FOE2) or p == CASTLE and self.taken else REALM
+        side = lambda p: self.sides[p] if p in self.sides else ENEMY if p in (FOE, FOE2) or p == CASTLE and self.taken else REALM
         reads = {23: lambda: self.args[get(a[1]) - 1], 2173: lambda: REALM, 2204: lambda: side(get(a[1])), 2270: lambda: self.hour,
                  2190: lambda: 10 if get(a[1]) == get(a[2]) else -10, 2281: lambda: self.far.get(get(a[1]), 0), 50: lambda: self.picked,
                  1694: lambda: self.inside.get(get(a[1]), -1), 2200: lambda: FRIEND, 1652: lambda: LORD + 1}
@@ -70,6 +70,10 @@ class FakeSiege(FakeGame):
             return False
         self.run(parse(tokens, at + 2)[0])
         return True
+
+    def accept_warning(self) -> None:
+        tokens = next(t for t in self.talk if t and t[0] == "dlga_cad_warned:close_window")
+        self.run(parse(tokens, parse(tokens, 3)[1] + 2)[0])
 
     def send(self) -> None:
         for name in TALK:
@@ -130,6 +134,27 @@ def check(files: dict[str, bytes]) -> None:
     assert game.decide() == (r.ATTACK, FOE2), "outro inimigo assumiu o cerco"
     game.slots["p", CASTLE][54] = -1
     assert game.decide() == (7, VILLAGE), "cerco acabado: volta à vida dele"
+
+    for who, side in ((FOE, REALM), (HOST, ENEMY)):
+        game = FakeSiege(files)
+        game.send()
+        game.arrive()
+        game.sides[who] = side
+        assert game.decide() == (7, VILLAGE), "a paz ou a troca de reino desfaz a palavra"
+
+    game = FakeSiege(files)
+    game.send()
+    game.arrive()
+    game.globals.update({121: HOST, 115: LORD})
+    game.slots["p", 0][r.OBJECT] = FOE2
+    game.far[FOE2] = 5
+    for _ in range(2):  # o segundo aviso não pode apagar a promessa guardada
+        game.accept_warning()
+    assert game.decide() == (r.ATTACK, FOE2)
+    game.hour += r.ATTACK_HOURS + 1
+    assert game.decide() == (r.ATTACK, FOE), "depois do aviso, volta ao socorro prometido"
+    game.hour += r.GUARD_HOURS
+    assert game.decide() == (7, VILLAGE), "a promessa retomada não ganha prazo novo"
 
     game = FakeSiege(files, owned=(VILLAGE,))
     assert game.say(TALK[0]) and game.say(TALK[1], LORD) and game.say("cad_lands:cad_ready", VILLAGE)

@@ -20,6 +20,8 @@ RETURNING, TALKER = GLOBAL + 114, GLOBAL + 152
 COMPANIONS, LORDS = (TROOP + 239, TROOP + 255), (TROOP + 239, TROOP + 508)
 CENTERS, KINGDOMS = (PARTY + 22, PARTY + 202), (FACTION + 15, FACTION + 21)
 OBJECT, STATE, UNTIL = 992, 993, 994          # no grupo do lorde; no grupo do jogador, OBJECT é o inimigo avistado
+KEPT = ((OBJECT, 995), (STATE, 1002), (UNTIL, 1003))  # no grupo do lorde: a guarda ou o socorro que um aviso interrompeu
+KEPT_UNTIL = 1003
 LORD, LAND, ARRIVES, ANSWER = 992, 993, 994, 995  # no companheiro que leva a carta
 KIND = 1001  # no companheiro: 1 se a carta é falsa (pista.py), 2 se pede socorro a um castelo cercado
 HELP = 2
@@ -50,7 +52,7 @@ TEXTS = [
     ("warn_hate", "Fight_your_own_battles,_{playername}.", "Trave suas próprias batalhas, {playername}. Não arriscarei meus homens por você."),
     ("warn_weak", "They_are_too_many_for_us.", "São muitos para nós, {playername}. Seria levar meus homens à morte."),
     ("warn_yes", "Then_they_shall_have_a_battle!_To_arms!", "Então que tenham a batalha que procuram! Homens, às armas!"),
-    ("let_ask", "I_need_you_to_carry_a_letter_to_a_lord_of_our_realm.", "Preciso que leve uma carta a um nobre do nosso reino."),
+    ("let_ask", "I_need_you_to_carry_a_letter_to_a_lord_of_our_realm.", "Leve a um lorde do nosso reino uma carta com um pedido de ajuda."),
     ("let_whom", "To_whom_should_I_deliver_it?", "Às mãos de quem devo entregá-la?"),
     ("let_name", "To_{s37}.", "A {s37}."),
     ("let_which", "And_what_will_you_ask_of_{s37}?", "E o que a carta pedirá a {s37}?"),
@@ -60,9 +62,9 @@ TEXTS = [
     ("let_go", "Go,_and_be_careful_on_the_road.", "Vá, e tome cuidado na estrada."),
     ("let_stay", "On_second_thought,_stay_with_me.", "Pensando bem, fique comigo por enquanto."),
     ("let_bye", "I_will_bring_you_the_answer.", "A carta chegará ao seu destino. Até a volta, {playername}."),
-    ("let_yes_back", "{s37}_gave_his_word_for_{s36}.", "Enfim o encontrei, {playername}. {s37} leu sua carta e deu a palavra de que guardaria {s36} por alguns dias."),
-    ("let_no_back", "{s37}_read_your_letter_and_refused.", "Enfim o encontrei, {playername}. {s37} leu sua carta e a devolveu. Disse que tem assuntos mais urgentes."),
-    ("let_lost_back", "I_could_not_reach_{s37}.", "Enfim o encontrei, {playername}. Procurei {s37} por toda parte, mas não consegui entregar a carta."),
+    ("let_yes_back", "{s37}_gave_his_word_for_{s36}.", "Até que enfim, {playername}! {s37} leu sua carta e deu a palavra de que guardaria {s36} por alguns dias."),
+    ("let_no_back", "{s37}_read_your_letter_and_refused.", "Até que enfim, {playername}! {s37} leu sua carta e a devolveu. Disse que tem assuntos mais urgentes."),
+    ("let_lost_back", "I_could_not_reach_{s37}.", "Até que enfim, {playername}! Procurei {s37} por toda parte, mas não consegui entregar a carta."),
 ]
 # Em lista própria, no fim de aplicar.TEXTS, para não mudar o número dos textos que já existiam.
 PLAN_TEXTS = [
@@ -71,15 +73,15 @@ PLAN_TEXTS = [
     ("busy_siege", "I_have_laid_siege_to_{s37}._Only_for_a_dear_friend_would_I_lift_it.", "Estou com o cerco de {s37} armado, {playername}. Só por um grande amigo eu o abandonaria agora."),
     ("busy_retreat", "We_are_falling_back_to_{s37}._My_men_cannot_fight_now.", "Estamos recuando para {s37}, {playername}. Meus homens não têm condições de lutar agora."),
     ("busy_fight", "I_am_already_after_another_enemy.", "Já estou no encalço de outro inimigo, {playername}. Não posso cuidar de dois ao mesmo tempo."),
-    ("let_busy_back", "{s37}_read_your_letter_but_could_not_leave_his_plans.", "Enfim o encontrei, {playername}. {s37} leu sua carta, mas tinha planos em andamento e não quis largá-los. Talvez o fizesse por um amigo mais próximo."),
+    ("let_busy_back", "{s37}_read_your_letter_but_could_not_leave_his_plans.", "Até que enfim, {playername}! {s37} leu sua carta, mas tinha planos em andamento e não quis largá-los. Talvez o fizesse por um amigo mais próximo."),
 ]
 
 HELP_TEXTS = [
     ("help_land", "To_come_to_the_relief_of_{s37},_which_is_under_siege.", "Que venha em socorro de {s37}, que está sob cerco."),
     ("help_ready", "I_will_find_{s37}_and_ask_him_to_relieve_{s36}.", "Encontrarei {s37} onde quer que esteja e pedirei socorro para {s36}. Queira Deus que as muralhas aguentem até lá. Parto agora?"),
-    ("help_yes_back", "{s37}_marched_to_the_relief_of_{s36}.", "Enfim o encontrei, {playername}. {s37} leu sua carta e deu a palavra de que marcharia em socorro de {s36}."),
-    ("help_late_back", "The_siege_of_{s36}_was_over_when_I_found_{s37}.", "Enfim o encontrei, {playername}. Quando achei {s37}, o cerco de {s36} já tinha acabado. A carta chegou tarde."),
-    ("help_weak_back", "{s37}_had_too_few_men_to_relieve_{s36}.", "Enfim o encontrei, {playername}. {s37} leu sua carta, mas não tem homens bastantes para romper o cerco de {s36}."),
+    ("help_yes_back", "{s37}_marched_to_the_relief_of_{s36}.", "Até que enfim, {playername}! {s37} leu sua carta e deu a palavra de que marcharia em socorro de {s36}."),
+    ("help_late_back", "The_siege_of_{s36}_was_over_when_I_found_{s37}.", "Até que enfim, {playername}! Quando achei {s37}, o cerco de {s36} já tinha acabado. A carta chegou tarde."),
+    ("help_weak_back", "{s37}_had_too_few_men_to_relieve_{s36}.", "Até que enfim, {playername}! {s37} leu sua carta, mas não tem homens bastantes para romper o cerco de {s36}."),
 ]
 
 Ops = list[tuple[int, ...]]
@@ -144,16 +146,24 @@ def scripts_ops(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, in
         (2281, x, party, host), (NEG | 30, x, near), (2133, near, x), (2133, best, party), (3,), (3,),
         (2133, REG0, best),
     ]
-    lord, host, act, goal, now, x, y, wish, target = map(L, range(9))
+    lord, host, act, goal, now, x, y, wish, target, asked, mine_, theirs = map(L, range(12))
+
+    def at_war(other: int) -> Ops:  # a paz ou a troca de reino desfaz a palavra
+        return [(2204, mine_, host), (2204, theirs, other), (2190, theirs, mine_, theirs), (NEG | 30, theirs, 0)]
+
     keep = [
         (23, lord, 1), (23, host, 2), (2133, act, REG0), (2133, goal, REG1),
-        (4,), (132, host), (2270, now), (561, host, UNTIL, now), (521, wish, host, STATE), (521, target, host, OBJECT),
+        (2270, now),
+        (4,), (NEG | 561, host, UNTIL, now), (561, host, KEPT_UNTIL, now),
+        *[op for slot, kept in KEPT for op in ((521, x, host, kept), (501, host, slot, x))], (501, host, KEPT_UNTIL, 0), (3,),
+        (4,), (132, host), (561, host, UNTIL, now), (521, wish, host, STATE), (521, target, host, OBJECT),
         (132, target), (1694, x, host), (4,), (33, x, *CENTERS), (521, y, x, 54), (5,), (2133, y, -1), (3,), (NEG | 30, y, 0),
-        (4,), (31, wish, ATTACK), (1694, x, target), (NEG | 30, x, 0), (2281, x, target, host), (NEG | 30, x, 2 * SIGHT),
+        (4,), (31, wish, ATTACK), *at_war(target), (1694, x, target), (NEG | 30, x, 0), (2281, x, target, host), (NEG | 30, x, 2 * SIGHT),
         (2133, act, wish), (2133, goal, target),
         (5,), (31, wish, RELIEF), (521, y, target, BESIEGER), (32, y, 0), (132, y),
+        (2204, x, host), (2204, asked, target), (31, x, asked), *at_war(y),
         (1, sid("party_count_fit_for_battle"), host), (30, REG0, MIN_FIT), (2133, act, ATTACK), (2133, goal, y),
-        (5,), (31, wish, HUNT), (2133, act, PATROL), (2133, goal, target),
+        (5,), (31, wish, HUNT), *at_war(target), (2133, act, PATROL), (2133, goal, target),
         (5,), (31, wish, PATROL), (2204, x, host), (2204, y, target), (31, x, y),
         (1, sid("party_count_fit_for_battle"), host), (30, REG0, MIN_FIT), (2133, act, wish), (2133, goal, target), (3,), (3,),
         (2133, REG0, act), (2133, REG1, goal),
@@ -201,7 +211,10 @@ def lines(q: dict[str, int], sid: Callable[[str], int], mine: dict[str, int]) ->
          [(1, strength, MET, 0), (2133, x, REG0), (1, strength, PARTY, 0), (2105, x, REG0),
           (521, y, PARTY, OBJECT), (1, strength, y, 0), (NEG | 30, x, REG0), say("warn_weak")], LORD_PRETALK, []),
         ("cad_warned:close_window", ANYONE, WARNED, [say("warn_yes")], CLOSE,
-         [(521, x, PARTY, OBJECT), (501, MET, OBJECT, x), (501, MET, STATE, ATTACK),
+         [(2270, y),
+          (4,), (561, MET, UNTIL, y), (NEG | 541, MET, STATE, ATTACK),  # guarda ou socorro em andamento volta a valer depois
+          *[op for slot, kept in KEPT for op in ((521, x, MET, slot), (501, MET, kept, x))], (3,),
+          (521, x, PARTY, OBJECT), (501, MET, OBJECT, x), (501, MET, STATE, ATTACK),
           (2270, y), (2105, y, ATTACK_HOURS), (501, MET, UNTIL, y),
           (1, sid("party_set_ai_state"), MET, ATTACK, x), (2133, LEAVE, 1)]),
     ]

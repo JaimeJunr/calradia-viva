@@ -58,7 +58,7 @@ TEXTS = [
     ("cad_empty", "{s38}", "{s38}"),
     ("cad_where", "Work_and_prices_of_{s37}_are_kept_on_its_own_page_in_the_notes.", "Os serviços e preços de {s37} ficam anotados na página do lugar, em Notas, Locais."),
     ("cad_books", "Book_merchants:_{s11}.", "Mercadores de livros: {s11}."),
-    ("cad_ransom", "Ransom_brokers:_{s11}.", "Mercadores de resgates: {s11}."),
+    ("cad_ransom", "Ransom_brokers:_{s11}.", "Agenciadores de resgates: {s11}."),
     ("cad_market", "Prices_in_{s36}:_{s2}", "Preços em {s36}: {s2}"),
     *comparar_itens.TEXTS,
     *avisos.TEXTS,
