@@ -12,16 +12,19 @@ import emboscada as e  # noqa: E402
 
 CARAVAN, HERD, GANG, HERO = 700, 701, 900, 0
 CITY, ESCORT, ARMY, VILLAGE = 28, 29, 19, 37
-FOREST, CASTLE = 237, 50
+FOREST, PIRATES, CASTLE, TOWN, PORT = 237, 243, 50, 30, 210
+LAND, BRIDGE, WATER, RIVER = 4, 7, 0, 8
 
 
 class FakeRoad(FakeGame):
-    def __init__(self, files: dict[str, bytes], quest: int, men: int = 40):
+    def __init__(self, files: dict[str, bytes], quest: int, men: int = 40, sea: bool = False):
         super().__init__(files, men=men)
         self.talk = files["conversation.txt"].decode("latin1").split("\n")
-        self.active, self.now, self.dice, self.near = {quest}, 1000, [], {FOREST: 20}
+        self.active, self.now, self.dice, self.near = {quest}, 1000, [], {FOREST: 20, PIRATES: 30}
         self.parties = {HERO, CARAVAN, HERD}
-        self.slots["q", quest] = {8: CARAVAN}
+        self.slots["q", quest] = {8: CARAVAN, 28: int(sea)}
+        self.terrain, self.spot = WATER if sea else LAND, None
+        self.slots["p", TOWN] = {459: PORT}
         self.slots["p", HERD] = {0: 17, 7: 1}
         self.gang, self.chase, self.flag, self.said, self.in_town = {}, {}, None, 0, False
         self.globals[401] = GANG
@@ -58,6 +61,13 @@ class FakeRoad(FakeGame):
             self.parties.add(GANG)
             self.slots["p", GANG] = {}
             self.reg[0] = GANG
+        elif code == 1608:
+            put(a[0], self.terrain)
+        elif code == 1629:
+            self.water = get(a[0])
+        elif code == 1626:
+            assert get(a[0]) == GANG
+            self.spot = get(a[1])
         elif code == 1609:
             put(a[0], self.template)
         elif code == 1617:
@@ -105,8 +115,8 @@ class FakeRoad(FakeGame):
         return self.gold - before
 
 
-def ambushed(files: dict[str, bytes], quest: int, men: int = 40, percent: int = 75) -> FakeRoad:
-    game = FakeRoad(files, quest, men)
+def ambushed(files: dict[str, bytes], quest: int, men: int = 40, percent: int = 75, sea: bool = False) -> FakeRoad:
+    game = FakeRoad(files, quest, men, sea)
     game.tick(39, 0, percent)
     return game
 
@@ -138,8 +148,8 @@ def check_road(files: dict[str, bytes]) -> None:
 
 
 def check_quiet(files: dict[str, bytes]) -> None:
-    for change in ("sem missão", "gado parado", "gado longe", "preso", "na cidade", "navio", "caravana longe", "caravana morta"):
-        game = FakeRoad(files, ESCORT if change in ("navio", "caravana longe", "caravana morta") else CITY)
+    for change in ("sem missão", "gado parado", "gado longe", "preso", "na cidade", "embarcado", "caravana longe", "caravana morta"):
+        game = FakeRoad(files, ESCORT if change in ("caravana longe", "caravana morta") else CITY)
         if change == "sem missão":
             game.active = set()
         elif change == "gado parado":
@@ -150,14 +160,43 @@ def check_quiet(files: dict[str, bytes]) -> None:
             game.globals[411] = 1
         elif change == "na cidade":
             game.in_town = True
-        elif change == "navio":
-            game.slots["q", ESCORT][28] = 1
+        elif change == "embarcado":
+            game.terrain = WATER
         elif change == "caravana longe":
             game.near[CARAVAN] = 11
         else:
             game.parties.discard(CARAVAN)
         game.tick()
         assert not game.gang and game.plan() == 0, change
+
+
+def check_sea(files: dict[str, bytes]) -> None:
+    game = ambushed(files, ESCORT, sea=True)
+    assert game.gang == {1078: 30} and game.template == 19, "piratas, que têm navio"
+    assert game.spot is not None and game.spot == game.water, "o bando nasce na água"
+    assert game.chase == {"behavior": 4, "object": HERO}
+    game.chase["behavior"] = 3  # o jogo mexe nos navios a cada hora
+    game.tick()
+    assert game.chase["behavior"] == 4 and game.plan() == e.SENT, "o bando retoma a perseguição"
+    game.call(e.WON, [])
+    game.slots["q", ESCORT][22] = 615
+    assert game.pays("dlga_start:close_window.45") == 815
+
+    game = FakeRoad(files, ESCORT, sea=True)
+    game.near[242] = 10
+    game.terrain = RIVER
+    game.tick(39, 0, 60)
+    assert game.template == 18 and game.gang == {129: 24}, "saqueadores do mar, se estiverem mais perto"
+    for terrain in (LAND, BRIDGE):
+        game = FakeRoad(files, ESCORT, sea=True)
+        game.terrain = terrain
+        game.tick()
+        assert not game.gang and game.plan() == 0, "escolta por navio só tem emboscada no mar"
+    game = FakeRoad(files, ESCORT, sea=True)
+    game.near[PORT] = 4
+    game.tick(0)
+    assert not game.gang, "perto do porto não"
+    assert ambushed(files, ESCORT).spot is None, "em terra o bando nasce como antes"
 
 
 def check_end(files: dict[str, bytes]) -> None:
@@ -205,6 +244,6 @@ def check_pay(files: dict[str, bytes]) -> None:
 
 if __name__ == "__main__":
     changed = aplicar.edit({n: (Path(sys.argv[1]) / n).read_bytes() for n in aplicar.FILES}, [])
-    for test in (check_road, check_quiet, check_end, check_pay):
+    for test in (check_road, check_quiet, check_sea, check_end, check_pay):
         test(changed)
     print("ok: emboscada, desistência do bando e prêmio")
