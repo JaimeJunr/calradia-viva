@@ -5,10 +5,12 @@ inimigo; até 8, 14 ou 20 pessoas conforme a relação com a vila (0, 20, 40) e 
 uma vez a cada 3 dias; quem morre some da vila, e a relação cai 1 se morrer mais da metade.
 Vila saqueada, pilhada ou tomada por bandidos não manda ninguém. Se o atacante ia saquear a vila, o jogo já a põe inteira
 na batalha (global 320), e aí não mandamos mais gente.
+Os aldeões treinados (`treino.py`) saem primeiro, dentro do mesmo limite.
 """
 from collections.abc import Callable
 
 from socorro import ENEMY, FIRST_KINGDOM, GREEN, KINGDOM, L, LAST_KINGDOM, NEG, PARTY, PATROL_TEMPLATE, READY_AT, REG0, RELIEF, SCRIPT, WAIT_HOURS, Ops
+from treino import recruit_of
 
 PLAYER = 360287970189639680
 PLAYER_FACTION = FIRST_KINGDOM - 1
@@ -26,7 +28,7 @@ TEXTS = [
 
 
 def send_script(q: dict[str, int]) -> Ops:
-    now, foe, best, near, village, x, total, cap, stacks, i, troop, men, helpers, sent, room = map(L, range(15))
+    now, foe, best, near, village, x, total, cap, stacks, i, troop, men, helpers, sent, room, trained, ready = map(L, range(17))
     fit = [(1652, troop, best, i), (NEG | 1507, troop), (1653, men, best, i), (1654, x, best, i), (2106, men, x)]
     return [
         (4,), (39,), (541, PARTY, 501, 0), (31, VILLAGE_JOINED, 0), (132, ENEMY),
@@ -43,8 +45,12 @@ def send_script(q: dict[str, int]) -> Ops:
         (1103, 0), (1100, PARTY, PATROL_TEMPLATE), (2133, helpers, REG0),
         (4,), (33, KINGDOM, FIRST_KINGDOM, LAST_KINGDOM), (1620, helpers, KINGDOM), (5,), (1620, helpers, PLAYER_FACTION), (3,),
         (2330, 37, best), (1669, helpers, q["villagers_name"]), (1640, helpers, 0), (501, helpers, 0, 0), (501, helpers, READY_AT, best),
-        (2133, sent, 0),
-        (6, i, 0, stacks), *fit, (2122, x, men, cap), (2108, x, total), (2105, x, 1), (2110, x, men), (2121, room, cap, sent), (2110, x, room),
+        *recruit_of(trained, best), (2133, ready, 0),
+        (6, i, 0, stacks), *fit, (31, troop, trained), (2105, ready, men), (3,),
+        (2110, ready, cap), (2133, sent, ready), (2106, total, ready), (2121, near, cap, sent),
+        (4,), (32, ready, 0), (1615, best, trained, ready), (1610, helpers, trained, ready), (3,),
+        (1650, stacks, best),
+        (6, i, 0, stacks), *fit, (2122, x, men, near), (2108, x, total), (2105, x, 1), (2110, x, men), (2121, room, cap, sent), (2110, x, room),
         (32, x, 0), (1615, best, troop, x), (1610, helpers, troop, x), (2105, sent, x), (3,),
         (2105, now, WAIT_HOURS), (501, best, READY_AT, now), (501, best, RELIEF, helpers), (501, best, SENT, sent),
         (1663, helpers, 0), (1106, q["villagers_out"], GREEN), (3,),
