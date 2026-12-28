@@ -257,7 +257,7 @@ def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
     scripts, menus = aldeoes.add_villagers(scripts, menus, q, insert, encode, comparar_itens.body, find)
     scripts, talk = guarda.add_guards(scripts, talk, q, insert, encode, comparar_itens.body, find)
     scripts, talk = pista.add_tips(scripts, talk, q, insert, encode, comparar_itens.body, find)
-    scripts, menus, talk = gado.add_herding(scripts, menus, talk, q, insert, encode, find, consequence_at)
+    menus, talk = gado.add_herding(scripts, menus, talk, q, insert, encode, find, consequence_at)
     return {
         "scripts.txt": scripts,
         "conversation.txt": talk,
