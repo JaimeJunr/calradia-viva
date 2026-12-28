@@ -170,5 +170,5 @@ def add_help(scripts: bytes, menus: bytes, q: dict[str, int], insert: Callable, 
     return scripts, b"\n".join([*rows, *new])
 
 
-def add_portuguese(raw: bytes) -> bytes:
-    return raw.rstrip(b"\r\n") + b"\r\n" + "".join(f"{key}|{pt}\r\n" for key, (_, pt) in MENU_TEXTS.items()).encode()
+def add_portuguese(raw: bytes, texts: dict[str, tuple[str, str]]) -> bytes:
+    return raw.rstrip(b"\r\n") + b"\r\n" + "".join(f"{key}|{pt}\r\n" for key, (_, pt) in texts.items()).encode()

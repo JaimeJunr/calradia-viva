@@ -2,7 +2,7 @@
 
 Anotações de viagem, companheiros procurados, memória das relações, comparação de itens, avisos das suas terras,
 socorro da guarnição, recados, pista dos bandidos, ajuda às vilas pilhadas, experiência na derrota,
-aldeões em armas, guarda de mercenários e pista ao inimigo.
+aldeões em armas, guarda de mercenários, pista ao inimigo e missões de gado.
 
 Uso: aplicar.py [--desfazer] [--mod PASTA]
 A Steam pode trocar os arquivos ao atualizar o mod; rode de novo para refazer.
@@ -23,6 +23,7 @@ import avisos
 import companheiros
 import comparar_itens
 import derrota
+import gado
 import guarda
 import pista
 import recados
@@ -73,6 +74,7 @@ TEXTS = [
     *guarda.TEXTS,
     *pista.TEXTS,
     *recados.HELP_TEXTS,
+    *gado.TEXTS,
 ]
 PT_FIX = {
     INFO_PT: {"ip_dplmc_info": "Anotações de viagem e Diplomacia"},
@@ -255,6 +257,7 @@ def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
     scripts, menus = aldeoes.add_villagers(scripts, menus, q, insert, encode, comparar_itens.body, find)
     scripts, talk = guarda.add_guards(scripts, talk, q, insert, encode, comparar_itens.body, find)
     scripts, talk = pista.add_tips(scripts, talk, q, insert, encode, comparar_itens.body, find)
+    scripts, menus, talk = gado.add_herding(scripts, menus, talk, q, insert, encode, find, consequence_at)
     return {
         "scripts.txt": scripts,
         "conversation.txt": talk,
@@ -265,7 +268,7 @@ def edit(files: dict[str, bytes], old: companheiros.Old) -> dict[str, bytes]:
         GAME_PT: fix_portuguese(files[GAME_PT], PT_FIX[GAME_PT]),
         "quests.txt": companheiros.name_quest(files["quests.txt"]),
         QUESTS_PT: companheiros.name_quest_pt(files[QUESTS_PT]),
-        MENUS_PT: vilas.add_portuguese(files[MENUS_PT]),
+        MENUS_PT: vilas.add_portuguese(files[MENUS_PT], {**vilas.MENU_TEXTS, **gado.MENU_TEXTS}),
     }
 
 
