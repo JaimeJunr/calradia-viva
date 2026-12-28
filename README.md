@@ -18,6 +18,7 @@ Um complemento em português para o mod [Diplomacy 4.litdum](https://steamcommun
 - **Socorro por carta:** enquanto você não pode nomear um chanceler, um companheiro leva a um lorde do reino o pedido de socorrer um castelo ou cidade sob cerco. O lorde pesa os planos dele, a relação com você e se tem homens para romper o cerco. Com uma cidade, ou castelo e casamento, use o chanceler do Diplomacy.
 - **Recados:** dá para avisar um lorde aliado de um inimigo próximo ou mandar um companheiro levar uma carta pedindo proteção para uma terra sua. O lorde pesa o que está fazendo: larga um saque com relação 10, uma campanha com outro lorde com 20 e um cerco com 40; recuando ou já no encalço de outro inimigo, não vem.
 - **Ajuda à vila pilhada:** na sua vila ou na do seu reino, dá para pagar madeira e carpinteiros (o tempo que falta cai pela metade), pôr a tropa para trabalhar (duas a quatro vezes mais rápido, conforme os homens) ou os dois.
+- **Treino dos aldeões:** ao vencer os bandidos na missão de treino, os aldeões que você treinou viram recrutas do reino e ficam na vila. Nas suas vilas, são os primeiros a pegar em armas por você, dentro do mesmo limite de gente.
 - **Missões de gado:** com um homem são para cada 5 cabeças, sua tropa toca o rebanho atrás de você, em vez de ele fugir. O exército paga 240 denares por cabeça (eram 100), e a vila passa a dar 100 por cabeça e mais relação. Levar o rebanho entre cidades paga o mesmo do jogo. A experiência não muda.
 - **Experiência na derrota:** ao perder uma batalha, você e seus heróis recebem cada um cerca de um quarto da parte que teriam, em média, numa vitória; nunca mais do que nela. Sem inimigo caído, não há ganho. Vale também ao perder ajudando um aliado.
 
@@ -46,6 +47,7 @@ python3 tests/test_guarda.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_pista.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_scripts_nao_falham.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_gado.py PASTA_COM_O_MOD_ORIGINAL
+python3 tests/test_treino.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_relacoes.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_socorro_por_carta.py PASTA_COM_O_MOD_ORIGINAL
 ```

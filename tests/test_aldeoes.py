@@ -44,6 +44,8 @@ class FakeVillage(FakeGame):
                  1652: lambda: list(self.members[get(a[1])])[get(a[2])],
                  1653: lambda: list(self.members[get(a[1])].values())[get(a[2])][0],
                  1654: lambda: list(self.members[get(a[1])].values())[get(a[2])][1],
+                 522: lambda: self.slots.get(("f", get(a[1])), {}).get(get(a[2]), 0),
+                 1631: lambda: sum(self.members[get(a[1])].get(get(a[2]), [0, 0])),
                  1601: lambda: sum(n for n, _ in self.members[get(a[1])].values()),
                  1651: lambda: len(self.captives.get(get(a[1]), {})), 1656: lambda: list(self.captives[get(a[1])])[get(a[2])],
                  1680: lambda: ENEMY if self.fighting else -1, 1694: lambda: self.attached.get(get(a[1]), -1)}
@@ -52,7 +54,11 @@ class FakeVillage(FakeGame):
         elif code == 1100:
             self.members[HELP], self.reg[0] = {}, HELP
         elif code == 1615:
-            self.members[get(a[0])][get(a[1])][0] -= get(a[2])
+            stack = self.members[get(a[0])][get(a[1])]
+            assert 0 < get(a[2]) <= stack[0], "tiraria gente que não existe"
+            stack[0] -= get(a[2])
+            if not any(stack):  # como no jogo, a pilha vazia some e as seguintes mudam de número
+                del self.members[get(a[0])][get(a[1])]
         elif code == 1610:
             self.members[get(a[0])].setdefault(get(a[1]), [0, 0])[0] += get(a[2])
         elif code == 1620:
