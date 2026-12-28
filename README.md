@@ -19,6 +19,7 @@ Um complemento em português para o mod [Diplomacy 4.litdum](https://steamcommun
 - **Recados:** dá para avisar um lorde aliado de um inimigo próximo ou mandar um companheiro levar uma carta pedindo proteção para uma terra sua. O lorde pesa o que está fazendo: larga um saque com relação 10, uma campanha com outro lorde com 20 e um cerco com 40; recuando ou já no encalço de outro inimigo, não vem.
 - **Ajuda à vila pilhada:** na sua vila ou na do seu reino, dá para pagar madeira e carpinteiros (o tempo que falta cai pela metade), pôr a tropa para trabalhar (duas a quatro vezes mais rápido, conforme os homens) ou os dois.
 - **Treino dos aldeões:** ao vencer os bandidos na missão de treino, os aldeões que você treinou viram recrutas do reino e ficam na vila. Nas suas vilas, são os primeiros a pegar em armas por você, dentro do mesmo limite de gente.
+- **Emboscadas:** em até 40% das escoltas de caravana e das missões de gado, um bando da região sai atrás de você, com 60% a 90% da sua tropa. Você luta ou paga a passagem, como o jogo já faz. Na escolta por navio vêm piratas ou saqueadores do mar, e só dá para lutar ou fugir. Vencer rende mais metade do pagamento da missão, até 200 denares.
 - **Missões de gado:** com um homem são para cada 5 cabeças, sua tropa toca o rebanho atrás de você, em vez de ele fugir. O exército paga 240 denares por cabeça (eram 100), e a vila passa a dar 100 por cabeça e mais relação. Levar o rebanho entre cidades paga o mesmo do jogo. A experiência não muda.
 - **Experiência na derrota:** ao perder uma batalha, você e seus heróis recebem cada um cerca de um quarto da parte que teriam, em média, numa vitória; nunca mais do que nela. Sem inimigo caído, não há ganho. Vale também ao perder ajudando um aliado.
 
@@ -48,6 +49,7 @@ python3 tests/test_pista.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_scripts_nao_falham.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_gado.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_treino.py PASTA_COM_O_MOD_ORIGINAL
+python3 tests/test_emboscada.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_relacoes.py PASTA_COM_O_MOD_ORIGINAL
 python3 tests/test_socorro_por_carta.py PASTA_COM_O_MOD_ORIGINAL
 ```
