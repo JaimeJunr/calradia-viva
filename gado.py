@@ -1,24 +1,25 @@
-"""Missões de gado: a tropa conduz o rebanho atrás do jogador, e as três missões pagam melhor.
+"""Missões de gado: a tropa conduz o rebanho atrás do jogador, e as missões da vila e do exército pagam melhor.
 
 No jogo, o rebanho foge do jogador e tem de ser empurrado. O comportamento 10 (seguir) já existe nele.
 Preço de compra, lido em `game_get_item_buy_price_factor`: 160 denares por cabeça mais o ágio, uns 208 numa vila
 com mercado normal e sem perícia de comércio.
-Limites (escolhas nossas): um homem são para cada 5 cabeças; exército 300 denares por cabeça (o jogo dá 100);
-vila 100 por cabeça e 3 de relação a mais (o jogo não dá dinheiro); viagem entre cidades, o dobro.
+Limites (escolhas nossas): um homem são para cada 5 cabeças; exército 240 denares por cabeça (o jogo dá 100);
+vila 100 por cabeça e 3 de relação a mais (o jogo não dá dinheiro).
+A viagem entre cidades paga o do jogo, que já é o dobro da escolta de caravana: dobrar de novo ficou roubado (Jaime, 28/12/2026).
 A experiência das três fica igual à do jogo.
 """
 import re
 from collections.abc import Callable
 
-from vilas import GLOBAL, GREEN, L, LOCAL, NEG, PARTY, PLAYER, REG, SCRIPT, Ops
+from vilas import GLOBAL, GREEN, L, NEG, PARTY, PLAYER, REG, SCRIPT, Ops
 
 HERD, CURRENT_TOWN, QUEST = GLOBAL + 401, GLOBAL + 341, 504403158265495552
 CATTLE = PLAYER + 24
-ARMY_QUEST, ROAD_QUEST, VILLAGE_QUEST = QUEST + 19, QUEST + 28, QUEST + 37
+VILLAGE_QUEST = QUEST + 37
 DRIVEN, HEADS = 7, 10  # espaços do próprio jogo: rebanho conduzido e cabeças pedidas
 FOLLOW = 10
 HEADS_PER_MAN = 5
-ARMY_PAY, VILLAGE_PAY, VILLAGE_RELATION = 300, 100, 8
+ARMY_PAY, VILLAGE_PAY, VILLAGE_RELATION = 240, 100, 8
 S_VILLAGE = 37
 MEN, NEEDED, MANY, PAID = REG + 5, REG + 6, REG + 7, REG + 8
 
@@ -62,10 +63,6 @@ def swap(line: bytes, old: tuple[int, ...], new: tuple[int, ...]) -> bytes:
 def pay_better(talk: bytes, q: dict[str, int], relation: int, add_gold: int, insert: Callable, encode: Callable, find: Callable,
                consequence_at: Callable) -> bytes:
     lines = talk.split(b"\n")
-    for key in ("dlga_mayor_begin:close_window", "dlga_mayor_begin1:close_window"):
-        at = find(lines, key)
-        lines[at] = swap(lines[at], (2123, L(1), L(0), 3), (2123, L(1), L(0), 6))
-
     at = find(lines, "dlga_lord_start:lord_deliver_cattle_to_army_thank")
     lines[at] = swap(lines[at], (2122, L(1), L(0), 100), (2122, L(1), L(0), ARMY_PAY))
     lines[at] = swap(lines[at], (2108, L(1), 5), (2108, L(1), ARMY_PAY // 20))
@@ -85,15 +82,10 @@ def pay_better(talk: bytes, q: dict[str, int], relation: int, add_gold: int, ins
 
 
 def add_herding(scripts: bytes, menus: bytes, talk: bytes, q: dict[str, int], insert: Callable, encode: Callable, find: Callable,
-                consequence_at: Callable) -> tuple[bytes, bytes, bytes]:
-    lines = scripts.split(b"\n")
-    names = [l.split()[0].decode() for l in lines[2::2] if l.strip()]
+                consequence_at: Callable) -> tuple[bytes, bytes]:
+    names = [l.split()[0].decode() for l in scripts.split(b"\n")[2::2] if l.strip()]
     fit, relation, add_gold = (SCRIPT + names.index(n) for n in
                                ("party_count_fit_for_battle", "change_player_relation_with_center", "troop_add_gold"))
-    at = 3 + 2 * names.index("get_quest")
-    # 50/20 é só da missão do rebanho; a da caravana usa 25/20.
-    reward = LOCAL + 31
-    lines[at] = swap(lines[at], (2107, reward, 50), (2107, reward, 100))
 
     def block(ops: Ops) -> str:
         count, tokens = encode(*ops)
@@ -112,4 +104,4 @@ def add_herding(scripts: bytes, menus: bytes, talk: bytes, q: dict[str, int], in
     choices = option("mno_cad_herd_follow", [(30, MEN, NEEDED)], follow(q)) + option("mno_cad_herd_few", [(NEG | 30, MEN, NEEDED), (2061,)], [])
     rows[head + 1] = rows[head + 1].replace(b" mno_cattle_drive_away ", choices.encode() + b" mno_cattle_drive_away ")
     talk = pay_better(talk, q, relation, add_gold, insert, encode, find, consequence_at)
-    return b"\n".join(lines), b"\n".join(rows), talk
+    return b"\n".join(rows), talk

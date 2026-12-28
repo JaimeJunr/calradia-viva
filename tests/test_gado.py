@@ -94,18 +94,18 @@ def reward_of_the_road(game: FakeHerd, distance: int) -> int:
 
 
 def check_pay(files: dict[str, bytes]) -> None:
-    assert [reward_of_the_road(FakeHerd(files), d) for d in (28, 139, 304)] == [265, 820, 1645]
+    assert [reward_of_the_road(FakeHerd(files), d) for d in (28, 139, 304)] == [132, 410, 822], "a cidade paga o do jogo"
     for key in ("dlga_mayor_begin:close_window", "dlga_mayor_begin1:close_window"):
         game = FakeHerd(files)
-        game.slots["q", MOVE] = {22: 820}
+        game.slots["q", MOVE] = {22: 410}
         game.says(key)
-        assert (game.gold, game.xp) == (5820, 136), "o dinheiro dobra, a experiência não"
+        assert (game.gold, game.xp) == (5410, 136)
 
     for heads in (5, 9):
         game = FakeHerd(files)
         game.slots["q", ARMY] = {10: heads}
         game.says("dlga_lord_start:lord_deliver_cattle_to_army_thank")
-        assert (game.gold, game.xp) == (5000 + 300 * heads, 20 * heads), (game.gold, game.xp)
+        assert (game.gold, game.xp) == (5000 + 240 * heads, 20 * heads), (game.gold, game.xp)
 
         game = FakeHerd(files)
         game.slots["q", DELIVER] = {10: heads}
